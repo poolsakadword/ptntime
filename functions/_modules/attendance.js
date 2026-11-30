@@ -488,10 +488,12 @@ export const attendanceHandlers = {
       let autoBreakRemark = '';
       if (existing.break_out && !existing.break_in) {
         const bOutMins = timeToMinutes(existing.break_out);
+        const outMinsNow = timeToMinutes(timeStr);
         const lEndMins = effectiveBranchCfg ? timeToMinutes(effectiveBranchCfg.lunchEndTime) : (bOutMins + 60);
-        const resolvedEndMins = (lEndMins > bOutMins) ? lEndMins : (bOutMins + 60);
+        const rawEndMins = (lEndMins > bOutMins) ? lEndMins : (bOutMins + 60);
+        const resolvedEndMins = (outMinsNow && outMinsNow < rawEndMins) ? Math.max(bOutMins, outMinsNow) : rawEndMins;
         const autoClosedBreakIn = minutesToTime(resolvedEndMins);
-        const autoBreakMins = Math.max(0, resolvedEndMins - bOutMins) || 60;
+        const autoBreakMins = Math.max(0, resolvedEndMins - bOutMins);
 
         await db.prepare(`
           UPDATE time_logs 
