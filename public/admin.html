@@ -314,6 +314,22 @@
           </button>
         </div>
 
+        <!-- Funny Selfie Surprise Toggle Card -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-xs md:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>🤪</span> โหมดหน้าตลกเซอร์ไพรส์ (หลังถ่ายเซลฟี่)
+              </h4>
+              <p class="text-[11px] text-slate-600 mt-0.5">สุ่มแต่งหน้าตลกบนจอมือถือพนักงาน ~2 วิ หลังกดถ่าย (รูปจริงยังส่ง HR ตามปกติ)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="toggleFunnySelfieSurprise" onchange="saveFunnySelfieSetting(this.checked)" class="sr-only peer" checked>
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+        </div>
+
         <!-- Push Broadcast Card -->
         <div class="bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200 rounded-2xl p-4 space-y-3">
           <div>

@@ -1251,6 +1251,10 @@
         
         <!-- Shutter Button Area (Moved up right below the face oval guide as requested) -->
         <div class="flex flex-col items-center justify-center w-full -mt-2">
+          <!-- Funny Selfie Quick Toggle (Visible when enabled by Admin) -->
+          <button type="button" id="btnToggleFunnySelfie" onclick="toggleUserFunnySelfie()" class="hidden mb-1.5 px-3 py-1 rounded-full text-[11px] font-bold border border-amber-300/70 bg-amber-400/90 text-slate-900 backdrop-blur-md transition active:scale-95 items-center gap-1 shadow">
+            <span>😜</span> <span>หน้าตลก: เปิด</span>
+          </button>
           <!-- Shutter Button (Enlarged to 86px / 96px) -->
           <button type="button" id="btnShutterTrigger" onclick="triggerShutterCapture()" disabled class="w-[86px] h-[86px] sm:w-[96px] sm:h-[96px] rounded-full border-4 border-white bg-transparent flex items-center justify-center active:scale-90 transition p-1.5 group shadow-2xl shutter-btn-outer disabled:opacity-40 disabled:cursor-not-allowed">
             <span id="btnShutterInner" class="w-full h-full rounded-full bg-white group-active:bg-slate-200 shadow-inner flex items-center justify-center text-slate-800 text-4xl sm:text-5xl font-bold transition-all">
@@ -1436,6 +1440,22 @@
                 <option value="CLOSED_PERIODS_ONLY">🔒 แสดงเฉพาะงวดที่สรุปและปิดงวดแล้ว (แนะนำ)</option>
                 <option value="ALL_CALCULATED">🌐 แสดงทุกงวดที่มีการคำนวณในระบบ</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Funny Selfie Surprise Toggle Card -->
+          <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <span>🤪</span> โหมดหน้าตลกเซอร์ไพรส์ (หลังถ่ายเซลฟี่)
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">สุ่มแต่งหน้าตลกบนจอมือถือพนักงาน 2 วิ (รูปจริงยังส่ง HR ปกติ)</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="toggleFunnySelfieSurprise" onchange="saveFunnySelfieSetting(this.checked)" class="sr-only peer" checked>
+                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
             </div>
           </div>
 
