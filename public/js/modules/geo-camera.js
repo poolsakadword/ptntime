@@ -688,12 +688,8 @@ function setFaceDetectionUIState(found, isFallback = false) {
         currentSmileScore = 93 + Math.floor(Math.random() * 6);
         updateSmileMeterUI(currentSmileScore, true);
       }
-      if (camAutoShutterEnabled && !isClockSubmitting && !camAutoCountdownTimer) {
-        startCamAutoCountdown();
-      }
     }
   } else {
-    cancelCamAutoCountdown();
     // Face absent: IMMEDIATELY lock shutter and turn oval amber
     if (oval) {
       oval.className = `pointer-events-none relative z-10 ${OVAL_SIZE} rounded-[50%] border-2.5 border-dashed border-amber-400 face-guide-oval flex flex-col items-center justify-between py-6 transition-all duration-300`;
@@ -996,11 +992,8 @@ async function openFullscreenCamera(type, qrToken) {
 
   modal?.classList.remove('hidden');
 
-  // Initialize Smile Meter, Positive Greetings, Ring Light, Auto-Shutter & Streak
+  // Initialize Smile Meter & Positive Greetings
   setupSelfieGreetingsAndSmileMeter(type);
-  applyCamRingLightUI();
-  applyCamAutoShutterUI();
-  loadAndShowCameraStreak(type);
 
   // Add click/tap to resume video playback if mobile browser delayed autoplay
   const viewport = document.getElementById('camViewportContainer');
@@ -1165,7 +1158,6 @@ function toggleCameraFacing() {
 
 function closeFullscreenCamera() {
   clearCameraIdleTimeout();
-  cancelCamAutoCountdown();
   stopFaceDetectionLoop();
   stopSmileMeterSimulation();
 
@@ -1416,205 +1408,11 @@ async function triggerShutterCapture() {
   // Smart HD Optimization: 0.78 JPEG Quality (~45-55KB, crisp details, smooth skin without artifacts)
   const photoBase64 = canvas.toDataURL('image/jpeg', 0.78);
 
-  // Play gentle shutter chime & celebratory confetti burst
-  playCameraShutterSound();
-  launchCameraConfetti();
-
   const pendingData = Object.assign({}, activePendingClock);
-  await new Promise(resolve => setTimeout(resolve, 420));
   closeFullscreenCamera();
 
   // 3. Immediately Submit Clock Action with Photo & Auto-Retry
   submitClockWithPhoto(pendingData.type, pendingData.qrToken, photoBase64);
-}
-
-// ==============================================================================
-// CAMERA ENHANCEMENTS: RING LIGHT, AUTO-SHUTTER, STREAK, SOUND & CONFETTI
-// ==============================================================================
-let camRingLightEnabled = localStorage.getItem('ptn_cam_ring_light') === 'true';
-let camAutoShutterEnabled = localStorage.getItem('ptn_cam_auto_shutter') === 'true';
-let camAutoCountdownTimer = null;
-let camAutoCountdownVal = 0;
-
-function applyCamRingLightUI() {
-  const overlay = document.getElementById('camRingLightOverlay');
-  const btn = document.getElementById('btnToggleRingLight');
-  if (overlay) {
-    overlay.classList.toggle('hidden', !camRingLightEnabled);
-  }
-  if (btn) {
-    btn.className = camRingLightEnabled
-      ? 'px-3 py-1.5 rounded-full text-xs font-bold border border-amber-300 bg-amber-400 text-slate-900 backdrop-blur-md transition active:scale-95 flex items-center gap-1.5 shadow-lg'
-      : 'px-3 py-1.5 rounded-full text-xs font-bold border border-white/25 bg-white/15 text-white backdrop-blur-md transition active:scale-95 flex items-center gap-1.5 shadow';
-  }
-}
-
-function toggleCamRingLight() {
-  camRingLightEnabled = !camRingLightEnabled;
-  localStorage.setItem('ptn_cam_ring_light', String(camRingLightEnabled));
-  applyCamRingLightUI();
-}
-
-function applyCamAutoShutterUI() {
-  const btn = document.getElementById('btnToggleAutoShutter');
-  if (btn) {
-    btn.className = camAutoShutterEnabled
-      ? 'px-3 py-1.5 rounded-full text-xs font-bold border border-emerald-300 bg-emerald-500 text-white backdrop-blur-md transition active:scale-95 flex items-center gap-1.5 shadow-lg'
-      : 'px-3 py-1.5 rounded-full text-xs font-bold border border-white/25 bg-white/15 text-white backdrop-blur-md transition active:scale-95 flex items-center gap-1.5 shadow';
-  }
-}
-
-function toggleCamAutoShutter() {
-  camAutoShutterEnabled = !camAutoShutterEnabled;
-  localStorage.setItem('ptn_cam_auto_shutter', String(camAutoShutterEnabled));
-  applyCamAutoShutterUI();
-  if (!camAutoShutterEnabled) {
-    cancelCamAutoCountdown();
-  } else if (isFaceDetected && !isClockSubmitting && !camAutoCountdownTimer) {
-    startCamAutoCountdown();
-  }
-}
-
-function startCamAutoCountdown() {
-  if (camAutoCountdownTimer || isClockSubmitting) return;
-  const badge = document.getElementById('camAutoCountdownBadge');
-  camAutoCountdownVal = 3;
-  if (badge) {
-    badge.textContent = String(camAutoCountdownVal);
-    badge.classList.remove('hidden');
-    badge.classList.add('flex');
-  }
-  camAutoCountdownTimer = setInterval(() => {
-    if (!camAutoShutterEnabled || !isFaceDetected || isClockSubmitting) {
-      cancelCamAutoCountdown();
-      return;
-    }
-    camAutoCountdownVal--;
-    if (camAutoCountdownVal <= 0) {
-      cancelCamAutoCountdown();
-      triggerShutterCapture();
-    } else if (badge) {
-      badge.textContent = String(camAutoCountdownVal);
-    }
-  }, 1000);
-}
-
-function cancelCamAutoCountdown() {
-  if (camAutoCountdownTimer) {
-    clearInterval(camAutoCountdownTimer);
-    camAutoCountdownTimer = null;
-  }
-  const badge = document.getElementById('camAutoCountdownBadge');
-  if (badge) {
-    badge.classList.add('hidden');
-    badge.classList.remove('flex');
-  }
-}
-
-async function loadAndShowCameraStreak(clockType) {
-  const badge = document.getElementById('camStreakBadge');
-  const textEl = document.getElementById('camStreakText');
-  if (!badge || !textEl) return;
-  badge.classList.add('hidden');
-  badge.classList.remove('flex');
-
-  if (!currentEmployee || !currentEmployee.empId || clockType !== 'IN') return;
-  try {
-    const bkkNow = new Date(Date.now() + 7 * 3600 * 1000);
-    const month = bkkNow.toISOString().substring(0, 7);
-    const res = await fetch(`${API_URL}?action=getEmployeeHistory&empId=${encodeURIComponent(currentEmployee.empId)}&month=${month}`);
-    const data = await res.json();
-    const logs = (data && data.success && Array.isArray(data.logs)) ? data.logs : [];
-    const sorted = logs
-      .filter(l => l.clock_in && l.clock_in !== '-')
-      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    let streak = 0;
-    for (const l of sorted) {
-      if ((Number(l.late_minutes) || 0) === 0) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    if (streak >= 2) {
-      textEl.textContent = `มาตรงเวลา ${streak} วันติด!`;
-      badge.classList.remove('hidden');
-      badge.classList.add('flex');
-    }
-  } catch (e) {
-    // Non-blocking decorative badge
-  }
-}
-
-function playCameraShutterSound() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.19);
-    setTimeout(() => { try { ctx.close(); } catch (e) {} }, 250);
-  } catch (e) {}
-}
-
-function launchCameraConfetti() {
-  const canvas = document.getElementById('camConfettiCanvas');
-  if (!canvas) return;
-  const w = canvas.clientWidth || window.innerWidth;
-  const h = canvas.clientHeight || window.innerHeight;
-  canvas.width = w;
-  canvas.height = h;
-  canvas.classList.remove('hidden');
-
-  const ctx = canvas.getContext('2d');
-  const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#a855f7', '#ffffff'];
-  const particles = Array.from({ length: 28 }, () => ({
-    x: w / 2 + (Math.random() - 0.5) * 90,
-    y: h * 0.62,
-    vx: (Math.random() - 0.5) * 11,
-    vy: -Math.random() * 11 - 4,
-    size: 5 + Math.random() * 5,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 0.3
-  }));
-
-  let frame = 0;
-  function tick() {
-    frame++;
-    ctx.clearRect(0, 0, w, h);
-    particles.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.42;
-      p.rot += p.vrot;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = Math.max(0, 1 - frame / 26);
-      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-      ctx.restore();
-    });
-    if (frame < 24) {
-      requestAnimationFrame(tick);
-    } else {
-      ctx.clearRect(0, 0, w, h);
-      canvas.classList.add('hidden');
-    }
-  }
-  requestAnimationFrame(tick);
 }
 
 // Time Window Lock Helper
