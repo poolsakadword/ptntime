@@ -1158,6 +1158,7 @@ function toggleCameraFacing() {
 
 function closeFullscreenCamera() {
   clearCameraIdleTimeout();
+  if (typeof dismissFunnySelfieSurprise === 'function') dismissFunnySelfieSurprise();
   stopFaceDetectionLoop();
   stopSmileMeterSimulation();
 
@@ -1409,10 +1410,193 @@ async function triggerShutterCapture() {
   const photoBase64 = canvas.toDataURL('image/jpeg', 0.78);
 
   const pendingData = Object.assign({}, activePendingClock);
+
+  // Show Funny Face Surprise preview on employee screen (real photoBase64 is still sent to HR!)
+  await showFunnySelfieSurprise(tmpCanvas);
+
   closeFullscreenCamera();
 
   // 3. Immediately Submit Clock Action with Photo & Auto-Retry
   submitClockWithPhoto(pendingData.type, pendingData.qrToken, photoBase64);
+}
+
+// ==============================================================================
+// FUNNY FACE SURPRISE PREVIEW (CLIENT-ONLY, REAL PHOTO IS STILL SAVED TO HR)
+// ==============================================================================
+let funnySurpriseResolve = null;
+let funnySurpriseTimer = null;
+
+function dismissFunnySelfieSurprise() {
+  if (funnySurpriseTimer) {
+    clearTimeout(funnySurpriseTimer);
+    funnySurpriseTimer = null;
+  }
+  const overlay = document.getElementById('camFunnySurpriseOverlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  }
+  if (typeof funnySurpriseResolve === 'function') {
+    const res = funnySurpriseResolve;
+    funnySurpriseResolve = null;
+    res();
+  }
+}
+
+function applyPixelWarp(ctx, w, h, mode) {
+  const srcData = ctx.getImageData(0, 0, w, h);
+  const dstData = ctx.createImageData(w, h);
+  const src = srcData.data;
+  const dst = dstData.data;
+  const cx = w * 0.5;
+  const cy = h * 0.45;
+  const radius = Math.min(w, h) * 0.48;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sx = x;
+      let sy = y;
+      if (mode === 'WAVE') {
+        sx = x + Math.sin(y * 0.085) * 14;
+        sy = y + Math.cos(x * 0.06) * 5;
+      } else {
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < radius && dist > 0) {
+          const norm = dist / radius;
+          let factor = 1;
+          if (mode === 'BULGE') {
+            factor = Math.pow(norm, 0.58) / norm;
+          } else if (mode === 'PINCH') {
+            factor = Math.pow(norm, 1.55) / norm;
+          }
+          sx = cx + dx * factor;
+          sy = cy + dy * factor;
+        }
+      }
+      const ix = Math.max(0, Math.min(w - 1, Math.round(sx)));
+      const iy = Math.max(0, Math.min(h - 1, Math.round(sy)));
+      const dIdx = (y * w + x) * 4;
+      const sIdx = (iy * w + ix) * 4;
+      dst[dIdx] = src[sIdx];
+      dst[dIdx + 1] = src[sIdx + 1];
+      dst[dIdx + 2] = src[sIdx + 2];
+      dst[dIdx + 3] = 255;
+    }
+  }
+  ctx.putImageData(dstData, 0, 0);
+}
+
+function drawFunnyPropsOverlay(ctx, w, h, propMode) {
+  const cx = w * 0.5;
+  const eyeY = h * 0.42;
+
+  ctx.save();
+  if (propMode === 'COOL_SHADES') {
+    // Pixel "Deal With It" Sunglasses
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx - 72, eyeY - 14, 62, 26);
+    ctx.fillRect(cx + 10, eyeY - 14, 62, 26);
+    ctx.fillRect(cx - 12, eyeY - 10, 24, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 64, eyeY - 8, 12, 5);
+    ctx.fillRect(cx + 18, eyeY - 8, 12, 5);
+    // Thick funny mustache
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(cx - 18, h * 0.58, 22, 10, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(cx + 18, h * 0.58, 22, 10, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (propMode === 'CLOWN_PROPS') {
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+    ctx.beginPath();
+    ctx.arc(cx - 52, h * 0.54, 18, 0, Math.PI * 2);
+    ctx.arc(cx + 52, h * 0.54, 18, 0, Math.PI * 2);
+    ctx.fill();
+    // Big red clown nose
+    const grad = ctx.createRadialGradient(cx - 5, h * 0.48, 3, cx, h * 0.50, 22);
+    grad.addColorStop(0, '#fda4af');
+    grad.addColorStop(0.4, '#ef4444');
+    grad.addColorStop(1, '#991b1b');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, h * 0.50, 20, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (propMode === 'CAT_EARS') {
+    // Cute Cat Ears
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(cx - 75, h * 0.22);
+    ctx.lineTo(cx - 48, h * 0.05);
+    ctx.lineTo(cx - 22, h * 0.20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + 75, h * 0.22);
+    ctx.lineTo(cx + 48, h * 0.05);
+    ctx.lineTo(cx + 22, h * 0.20);
+    ctx.closePath();
+    ctx.fill();
+    // Pink cat nose & whiskers
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(cx, h * 0.50, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, h * 0.52); ctx.lineTo(cx - 78, h * 0.48);
+    ctx.moveTo(cx - 28, h * 0.56); ctx.lineTo(cx - 78, h * 0.58);
+    ctx.moveTo(cx + 28, h * 0.52); ctx.lineTo(cx + 78, h * 0.48);
+    ctx.moveTo(cx + 28, h * 0.56); ctx.lineTo(cx + 78, h * 0.58);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function showFunnySelfieSurprise(sourceCanvas) {
+  const overlay = document.getElementById('camFunnySurpriseOverlay');
+  const previewCanvas = document.getElementById('camFunnyPreviewCanvas');
+  const titleEl = document.getElementById('camFunnyEffectTitle');
+  const captionEl = document.getElementById('camFunnyCaption');
+  if (!overlay || !previewCanvas || !sourceCanvas) return Promise.resolve();
+
+  const w = previewCanvas.width || 280;
+  const h = previewCanvas.height || 280;
+  const pCtx = previewCanvas.getContext('2d');
+  pCtx.clearRect(0, 0, w, h);
+  pCtx.drawImage(sourceCanvas, 0, 0, w, h);
+
+  const effects = [
+    { type: 'WARP', mode: 'BULGE', title: '🤪 โหมดกระจกโค้งหัวโต!', caption: 'แก้มป่องน่ารักเกินต้าน! 🎈' },
+    { type: 'WARP', mode: 'PINCH', title: '👽 โหมดหน้าเอเลี่ยน!', caption: 'เอเลี่ยนแอบมาสแกนนิ้วแทนหรือเปล่า?! 🛸' },
+    { type: 'WARP', mode: 'WAVE', title: '〰️ โหมดหน้าเยลลี่ดุ๊กดิ๊ก!', caption: 'ตื่นเช้าจนหน้าละลายเป็นคลื่นแล้วจ้า~ 🌊' },
+    { type: 'PROP', mode: 'COOL_SHADES', title: '😎 โหมดบอสใหญ่สุดเท่!', caption: 'Deal With It! พร้อมลุยงานแบบตัวตึง 🕶️' },
+    { type: 'PROP', mode: 'CLOWN_PROPS', title: '🤡 โหมดตัวตลกประจำสาขา!', caption: 'แจกความสดใสให้เพื่อนร่วมงานวันนี้ 🎪' },
+    { type: 'PROP', mode: 'CAT_EARS', title: '😺 โหมดเหมียวน้อยมาทำงาน!', caption: 'เมี้ยว~ วันนี้ขอพลังบวกเยอะๆ นะ 🐾' }
+  ];
+  const picked = effects[Math.floor(Math.random() * effects.length)];
+
+  if (picked.type === 'WARP') {
+    applyPixelWarp(pCtx, w, h, picked.mode);
+  } else {
+    drawFunnyPropsOverlay(pCtx, w, h, picked.mode);
+  }
+
+  if (titleEl) titleEl.textContent = picked.title;
+  if (captionEl) captionEl.textContent = picked.caption;
+
+  overlay.classList.remove('hidden');
+  overlay.classList.add('flex');
+
+  return new Promise(resolve => {
+    funnySurpriseResolve = resolve;
+    funnySurpriseTimer = setTimeout(() => {
+      dismissFunnySelfieSurprise();
+    }, 2200);
+  });
 }
 
 // Time Window Lock Helper

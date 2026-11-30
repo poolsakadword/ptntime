@@ -1229,6 +1229,21 @@
 
         <!-- Shutter Flash Overlay -->
         <div id="camFlashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-150 z-20"></div>
+
+        <!-- FUNNY FACE SURPRISE OVERLAY (CLIENT-ONLY PREVIEW, REAL PHOTO STILL SENT TO HR) -->
+        <div id="camFunnySurpriseOverlay" onclick="dismissFunnySelfieSurprise()" class="hidden absolute inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex-col items-center justify-center p-5 text-center cursor-pointer">
+          <div class="max-w-xs w-full bg-white rounded-3xl p-4 shadow-2xl border-4 border-amber-400 transform transition-all">
+            <div id="camFunnyEffectTitle" class="text-base sm:text-lg font-black text-amber-700 mb-2">🤪 โหมดหน้าตลกเซอร์ไพรส์!</div>
+            <div class="relative rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 mx-auto w-[240px] h-[240px] sm:w-[260px] sm:h-[260px]">
+              <canvas id="camFunnyPreviewCanvas" width="280" height="280" class="w-full h-full object-cover"></canvas>
+            </div>
+            <div id="camFunnyCaption" class="mt-2.5 text-sm font-extrabold text-slate-800">วันนี้หน้าตาสดใสเป็นพิเศษ! 😜</div>
+            <div class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+              ✅ บันทึกรูปจริงส่ง HR ตามปกติ (ภาพนี้ดูขำๆ เฉพาะเครื่องคุณ)
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400 font-semibold">แตะหน้าจอเพื่อส่งทันที...</div>
+          </div>
+        </div>
       </div>
 
       <!-- Bottom Bar with Shutter Button (Enlarged) & Positive Greeting Bubble -->
@@ -1836,7 +1851,7 @@
   <!-- Main JavaScript Modules (PTN Time v12.03) -->
   <script src="js/modules/core.js?v=12.03"></script>
   <script src="js/modules/auth-employee.js?v=12.03"></script>
-  <script src="js/modules/geo-camera.js?v=12.05"></script>
+  <script src="js/modules/geo-camera.js?v=12.07"></script>
   <script src="js/modules/attendance.js?v=12.03"></script>
   <script src="js/modules/requests.js?v=12.03"></script>
   <script src="js/modules/device-lock.js?v=12.03"></script>
