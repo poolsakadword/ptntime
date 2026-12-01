@@ -14,7 +14,6 @@ import { settingsBranchesHandlers } from './_modules/settings-branches.js';
 import { payrollSyncHandlers } from './_modules/payroll-sync.js';
 import { notificationHandlers } from './_modules/notifications.js';
 import { incidentHandlers } from './_modules/incidents.js';
-import { aiFortuneHandlers } from './_modules/ai-fortune.js';
 
 const actionHandlers = {
   ...kioskHandlers,
@@ -24,7 +23,6 @@ const actionHandlers = {
   ...payrollSyncHandlers,
   ...notificationHandlers,
   ...incidentHandlers,
-  ...aiFortuneHandlers,
 };
 
 export async function onRequest(context) {

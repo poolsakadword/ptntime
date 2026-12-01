@@ -903,22 +903,20 @@ function getDailyFortuneStorageKey(empId) {
   return `ptn_daily_fortune_${empId || 'GUEST'}_${getBangkokDateIsoForFortune()}`;
 }
 
-function getDailyFortuneDataCacheKey(empId) {
-  return `ptn_daily_fortune_data_${empId || 'GUEST'}_${getBangkokDateIsoForFortune()}`;
-}
-
 function computeDailyFortuneForEmployee(empId) {
   const dateStr = getBangkokDateIsoForFortune();
   const birthRaw = (currentEmployee && (currentEmployee.birthDate || currentEmployee.birth_date)) || '';
   const birthStr = String(birthRaw).trim().substring(0, 10);
 
-  // Determine birth day-of-week (Thai) & whether today is employee's birthday
+  const thaiWeekdays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+  const todayDt = new Date(dateStr + 'T00:00:00+07:00');
+  const todayDayLabel = !Number.isNaN(todayDt.getTime()) ? (thaiWeekdays[todayDt.getDay()] || '') : '';
+
   let birthDayLabel = '';
   let isBirthdayToday = false;
   if (/^\d{4}-\d{2}-\d{2}$/.test(birthStr)) {
     const bDt = new Date(birthStr + 'T00:00:00+07:00');
     if (!Number.isNaN(bDt.getTime())) {
-      const thaiWeekdays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
       birthDayLabel = thaiWeekdays[bDt.getDay()] || '';
       if (birthStr.substring(5, 10) === dateStr.substring(5, 10)) {
         isBirthdayToday = true;
@@ -936,51 +934,42 @@ function computeDailyFortuneForEmployee(empId) {
   const luckyNum = String(positiveHash % 1000).padStart(3, '0');
 
   const fortunes = [
-    { vibe: '🌟 ดวงงานรุ่งพุ่งแรง', msg: 'วันนี้มีเกณฑ์เจอลูกค้าใจดี ยิ้มง่าย คุยราบรื่น ปิดยอดสวยแน่นอน!', tip: 'เคล็ดลับ: ยิ้มทักทายลูกค้าคนแรกของวัน จะช่วยเรียกพลังบวกทั้งวัน ✨' },
-    { vibe: '💰 ดวงโชคลาภเด่น', msg: 'มีโอกาสได้รับข่าวดีเรื่องการเงินหรือคำชมจากหัวหน้างานและเพื่อนร่วมทีม!', tip: 'เคล็ดลับ: จัดโต๊ะทำงานหรือเคาน์เตอร์ให้เป็นระเบียบ เปิดทางรับทรัพย์ 💼' },
-    { vibe: '💖 ดวงเมตตามหานิยม', msg: 'วันนี้พูดจาอะไรใครก็เอ็นดู เพื่อนร่วมงานคอยช่วยเหลือ ทำให้งานเสร็จไวเกินคาด!', tip: 'เคล็ดลับ: ส่งคำขอบคุณให้เพื่อนร่วมทีมสัก 1 ครั้งวันนี้ 🌷' },
-    { vibe: '⚡ ดวงพลังกายเกินร้อย', msg: 'สมองปลอดโปร่ง แก้ปัญหาเฉพาะหน้าได้เฉียบคม งานยากแค่ไหนก็เอาอยู่!', tip: 'เคล็ดลับ: ดื่มน้ำเปล่าให้สดชื่นระหว่างวัน แล้วลุยได้เลย 💧' },
-    { vibe: '🍀 ดวงเฮงประจำสาขา', msg: 'จังหวะดีๆ กำลังวิ่งเข้าหา อาจมีเรื่องเซอร์ไพรส์เล็กๆ ให้ยิ้มได้ระหว่างวัน!', tip: 'เคล็ดลับ: ลองจำเลข 3 ตัววันนี้ไว้ เผื่อมีโชคเล็กๆ น้อยๆ 🎰' },
-    { vibe: '🌈 ดวงราบรื่นไร้อุปสรรค', msg: 'งานทุกอย่างเดินหน้าเป็นระบบ ไม่มีเรื่องให้ปวดหัว แถมมีเวลาพักผ่อนสบายใจ!', tip: 'เคล็ดลับ: ทำงานตามแผนทีละขั้น วันนี้ผ่านฉลุยแน่นอน 👍' },
-    { vibe: '🔥 ดวงโดดเด่นเป็นพิเศษ', msg: 'ความตั้งใจของคุณกำลังเข้าตาผู้ใหญ่ เตรียมรับพลังงานดีๆ ตลอดทั้งวัน!', tip: 'เคล็ดลับ: โฟกัสงานสำคัญช่วงเช้า จะสำเร็จไวกว่าที่คิด 🌟' },
-    { vibe: '☕ ดวงชิลล์แฮปปี้', msg: 'บรรยากาศการทำงานวันนี้เป็นกันเอง อบอุ่น มีรอยยิ้มและเสียงหัวเราะในทีม!', tip: 'เคล็ดลับ: หาเครื่องดื่มโปรดสักแก้วตอนพักเที่ยง เติมพลังใจ 🥤' }
+    { vibe: '🌟 ดวงงานเด่น & เจรจาราบรื่น', msg: 'การงาน: มีเกณฑ์ปิดงานไวหรือเจอลูกค้าพูดง่าย • การเงิน: คล่องตัวดี มีเกณฑ์ได้ของฝาก • ระวัง: อย่าลืมเช็กตัวเลขหรือชื่อสินค้าซ้ำอีกรอบก่อนส่ง', tip: 'เสริมดวง: ยิ้มรับคนแรกที่ทักทายวันนี้จะช่วยเปิดทางดี' },
+    { vibe: '⚖️ ดวงงานนิ่ง เน้นรอบคอบ', msg: 'การงาน: งานประจำเดินหน้าเป็นระบบดี • การเงิน: พอมีรายรับเล็กๆ หรือประหยัดได้ตามเป้า • ระวัง: ระวังเผลอวางของสำคัญผิดที่หรือลืมจดโน้ต', tip: 'เสริมดวง: จัดโต๊ะ/เคาน์เตอร์ให้โล่งก่อนเริ่มงาน' },
+    { vibe: '💰 ดวงโชคลาภ & ข่าวดี', msg: 'การงาน: มีคนช่วยแบ่งเบาภาระ ทำให้งานเสร็จทันเวลา • การเงิน: ดวงโชคลาภเปิด เหมาะกับการเก็บออมหรือลุ้นเบาๆ • ระวัง: ใจอ่อนกับของกิน/ของลดราคา', tip: 'เสริมดวง: ดื่มน้ำสะอาด 1 แก้วก่อนลุยงานช่วงเช้า' },
+    { vibe: '🔥 ดวงพลังล้น แต่งานชุก', msg: 'การงาน: วันนี้อาจมีงานแทรกหรือลูกค้าเข้าพร้อมกัน แต่คุณเอาอยู่ • การเงิน: รายจ่ายจุกจิกมีนิดหน่อย • ระวัง: อย่าพูดเร็วหรือรีบตอบเกินไปตอนงานยุ่ง', tip: 'เสริมดวง: สูดหายใจลึกๆ ก่อนรับมือเคสเร่งด่วน' },
+    { vibe: '💖 ดวงเมตตา ผู้ใหญ่เอ็นดู', msg: 'การงาน: คำพูดและการบริการของคุณจะสร้างความประทับใจให้คนรอบข้าง • การเงิน: ราบรื่น ไม่มีเรื่องติดขัด • ระวัง: ปวดเมื่อยบ่า/หลังช่วงบ่าย', tip: 'เสริมดวง: ลุกยืดเส้นยืดสาย 2 นาทีช่วงพักกลางวัน' },
+    { vibe: '🔍 ดวงต้องเช็กซ้ำ ถึงจะปัง', msg: 'การงาน: ช่วงเช้าอาจดูวุ่นเล็กน้อย แต่ช่วงบ่ายจะคลี่คลายลงตัว • การเงิน: ควรกันเงินสำรองไว้ก่อน • ระวัง: เอกสารหรือออเดอร์คล้ายกันอาจสลับได้', tip: 'เสริมดวง: อ่านทวนซ้ำ 1 ครั้งก่อนกดยืนยันทุกเรื่อง' },
+    { vibe: '⚡ ดวงไอเดียเฉียบคม', msg: 'การงาน: แก้ปัญหาเฉพาะหน้าได้ดีเกินคาด เพื่อนร่วมงานยอมรับ • การเงิน: มีเกณฑ์ได้ลาภปากจากคนใกล้ตัว • ระวัง: นอนดึกหรือพักผ่อนน้อยจะทำให้ง่วงช่วงบ่าย', tip: 'เสริมดวง: พักสายตาจากหน้าจอ 5 นาทีตอนพักเที่ยง' },
+    { vibe: '🍀 ดวงเฮงเบาๆ ประจำวัน', msg: 'การงาน: มีจังหวะฟลุคๆ เรื่องงานที่ติดขัดอยู่จะผ่านไปได้ง่าย • การเงิน: มีลุ้นโชคเล็กๆ จากเลขใกล้ตัว • ระวัง: อย่ารับปากงานเกินกำลังในเวลาเดียวกัน', tip: 'เสริมดวง: ทำทีละอย่างให้จบเป็นเรื่องๆ จะไวกว่า' },
+    { vibe: '🌤️ ดวงใจเย็นแล้วจะชนะ', msg: 'การงาน: อาจเจอคนอารมณ์ร้อนหรือเรื่องจุกจิกเข้ามาทดสอบความอดทน • การเงิน: ทรงตัวดี • ระวัง: อารมณ์หงุดหงิดชั่ววูบอาจทำให้เสียบรรยากาศ', tip: 'เสริมดวง: ตอบด้วยน้ำเสียงนุ่มนวล แล้วเรื่องจะจบสวย' },
+    { vibe: '🚀 ดวงคล่องตัว ปิดจ็อบไว', msg: 'การงาน: สมองปลอดโปร่ง ทำงานได้เร็วกว่าปกติครึ่งชั่วโมง • การเงิน: พอมีเงินเหลือเก็บ • ระวัง: ความประมาทเพราะทำเร็วจนเกินไป', tip: 'เสริมดวง: เก็บรายละเอียดเล็กๆ น้อยๆ ก่อนส่งงาน' },
+    { vibe: '🤝 ดวงทีมเวิร์คหนุนนำ', msg: 'การงาน: งานที่ต้องประสานงานกับทีมจะราบรื่นมาก ได้รับความร่วมมือดี • การเงิน: มีเกณฑ์จ่ายเพื่อสังสรรค์หรือของอร่อย • ระวัง: สื่อสารสั้นเกินไปจนเข้าใจคลาดเคลื่อน', tip: 'เสริมดวง: พูดคุยยืนยันรายละเอียดให้ชัดทั้งสองฝ่าย' },
+    { vibe: '🛡️ ดวงแคล้วคลาดปัญหา', msg: 'การงาน: เกือบมีเรื่องผิดพลาดแต่ไหวตัวทัน แก้ไขได้ก่อนเกิดปัญหา • การเงิน: ระวังซื้อของซ้ำหรือของไม่จำเป็น • ระวัง: ดื่มน้ำน้อย/ปวดหัวช่วงเย็น', tip: 'เสริมดวง: พกขวดน้ำไว้ใกล้ตัวตลอดวัน' }
   ];
+
+  const dayRelation = birthDayLabel && todayDayLabel
+    ? `ดวงคนเกิด${birthDayLabel} • ประจำ${todayDayLabel}`
+    : (todayDayLabel ? `คำทำนายประจำ${todayDayLabel}` : 'คำทำนายประจำวัน');
 
   if (isBirthdayToday) {
     return {
       luckyNum,
-      vibe: '🎂 สุขสันต์วันเกิด! ดวงเฮงคูณสอง',
-      msg: 'สุขสันต์วันเกิดนะคะ! ขอให้ปีนี้สุขภาพแข็งแรง การงานก้าวหน้า เงินทองไหลมาเทมา 🎉',
-      tip: `คำนวณพิเศษจากวันเกิด${birthDayLabel ? ' (' + birthDayLabel + ')' : ''} + วันเกิดของคุณวันนี้ 💖`,
+      vibe: '🎂 สุขสันต์วันเกิด! ดวงวันเกิดเฮงคูณสอง',
+      msg: 'การงาน: มีเกณฑ์ได้รับคำอวยพรและเรื่องน่ายินดีทั้งวัน • การเงิน: ดวงโชคลาภเปิดกว้างเป็นพิเศษ • สุขภาพ: แข็งแรงสดใส ขอให้เป็นปีที่สมหวังทุกเรื่อง 🎉',
+      tip: `${dayRelation} • วันพิเศษของคุณประจำปี 💖`,
       date: dateStr
     };
   }
 
   const f = fortunes[(positiveHash >>> 4) % fortunes.length];
-  const result = {
+  return {
     luckyNum,
-    birthDayLabel,
-    isBirthdayToday,
     vibe: f.vibe,
     msg: f.msg,
-    tip: birthDayLabel ? `${f.tip} (อิงพื้นดวงคนเกิด${birthDayLabel})` : f.tip,
+    tip: `${f.tip} (${dayRelation})`,
     date: dateStr
   };
-
-  try {
-    const cachedRaw = localStorage.getItem(getDailyFortuneDataCacheKey(empId));
-    if (cachedRaw) {
-      const cached = JSON.parse(cachedRaw);
-      if (cached && cached.vibe && cached.msg) {
-        result.vibe = cached.vibe;
-        result.msg = cached.msg;
-        result.tip = cached.tip || result.tip;
-        result.source = cached.source || 'gemini';
-      }
-    }
-  } catch (e) {}
-
-  return result;
 }
 
 function hasClockedInTodayForFortune() {
@@ -1127,28 +1116,8 @@ function revealDailyFortuneCard() {
   if (btnReveal) btnReveal.disabled = true;
   if (_fortuneSpinTimer) clearInterval(_fortuneSpinTimer);
 
-  // Start Gemini AI fortune fetch in parallel with the 1.1s digit spin
-  let aiFortunePromise = null;
-  if (!info.source) {
-    aiFortunePromise = fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'getDailyAiFortune',
-        empId: currentEmployee.empId,
-        nickname: currentEmployee.nickname || '',
-        fullName: currentEmployee.fullName || currentEmployee.full_name || '',
-        department: currentEmployee.department || '',
-        birthDayLabel: info.birthDayLabel || '',
-        isBirthdayToday: Boolean(info.isBirthdayToday),
-        luckyNum: info.luckyNum,
-        dateStr: info.date
-      })
-    }).then(r => r.json()).catch(() => null);
-  }
-
   let ticks = 0;
-  _fortuneSpinTimer = setInterval(async () => {
+  _fortuneSpinTimer = setInterval(() => {
     ticks++;
     if (ticks < 10 && d0) d0.textContent = String(Math.floor(Math.random() * 10));
     else if (d0) d0.textContent = info.luckyNum[0];
@@ -1162,37 +1131,15 @@ function revealDailyFortuneCard() {
     if (ticks >= 20) {
       clearInterval(_fortuneSpinTimer);
       _fortuneSpinTimer = null;
-
-      let finalFortune = { vibe: info.vibe, msg: info.msg, tip: info.tip };
-      if (aiFortunePromise) {
-        try {
-          const aiRes = await Promise.race([
-            aiFortunePromise,
-            new Promise(resolve => setTimeout(() => resolve(null), 1500))
-          ]);
-          if (aiRes && aiRes.success && aiRes.fortune) {
-            finalFortune = {
-              vibe: aiRes.fortune.vibe,
-              msg: aiRes.fortune.msg,
-              tip: aiRes.fortune.tip || info.tip,
-              source: 'gemini'
-            };
-            try {
-              localStorage.setItem(getDailyFortuneDataCacheKey(currentEmployee.empId), JSON.stringify(finalFortune));
-            } catch (e) {}
-          }
-        } catch (e) {}
-      }
-
       try {
         localStorage.setItem(getDailyFortuneStorageKey(currentEmployee.empId), '1');
       } catch (e) {}
       const vibeEl = document.getElementById('fortuneVibeTag');
       const msgEl = document.getElementById('fortuneMessageText');
       const tipEl = document.getElementById('fortuneTipText');
-      if (vibeEl) vibeEl.textContent = finalFortune.vibe;
-      if (msgEl) msgEl.textContent = finalFortune.msg;
-      if (tipEl) tipEl.textContent = finalFortune.tip;
+      if (vibeEl) vibeEl.textContent = info.vibe;
+      if (msgEl) msgEl.textContent = info.msg;
+      if (tipEl) tipEl.textContent = info.tip;
       resBox?.classList.remove('hidden');
       btnReveal?.classList.add('hidden');
       btnDone?.classList.remove('hidden');
