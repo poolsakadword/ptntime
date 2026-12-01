@@ -53,17 +53,19 @@ export const aiFortuneHandlers = {
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             generationConfig: {
               temperature: 0.65,
-              maxOutputTokens: 320,
-              thinkingConfig: { thinkingBudget: 0 }
+              maxOutputTokens: 512
             }
           })
         }
       );
       clearTimeout(timer);
       const gData = await gRes.json();
+      if (gData?.error) {
+        return { success: false, reason: gData.error.message || 'API_ERROR' };
+      }
       const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) return { success: false, reason: 'EMPTY_RESPONSE' };
+      if (!jsonMatch) return { success: false, reason: 'EMPTY_RESPONSE', raw: rawText.substring(0, 120) };
       const parsed = JSON.parse(jsonMatch[0]);
       if (!parsed.vibe || !parsed.msg) return { success: false, reason: 'INVALID_JSON' };
       return {
