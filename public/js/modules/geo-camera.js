@@ -994,7 +994,6 @@ async function openFullscreenCamera(type, qrToken) {
 
   // Initialize Smile Meter & Positive Greetings
   setupSelfieGreetingsAndSmileMeter(type);
-  if (typeof applyUserFunnySelfieUI === 'function') applyUserFunnySelfieUI();
 
   // Add click/tap to resume video playback if mobile browser delayed autoplay
   const viewport = document.getElementById('camViewportContainer');
@@ -1428,34 +1427,7 @@ let funnySurpriseResolve = null;
 let funnySurpriseTimer = null;
 
 function isFunnySelfieEnabled() {
-  if (typeof appSettings !== 'undefined' && appSettings.enable_funny_selfie_surprise === 'false') {
-    return false;
-  }
-  return localStorage.getItem('ptn_user_funny_selfie') !== 'false';
-}
-
-function applyUserFunnySelfieUI() {
-  const btn = document.getElementById('btnToggleFunnySelfie');
-  if (!btn) return;
-  const adminEnabled = (typeof appSettings === 'undefined' || appSettings.enable_funny_selfie_surprise !== 'false');
-  if (!adminEnabled) {
-    btn.classList.add('hidden');
-    btn.classList.remove('inline-flex');
-    return;
-  }
-  const userOn = localStorage.getItem('ptn_user_funny_selfie') !== 'false';
-  btn.classList.remove('hidden');
-  btn.classList.add('inline-flex');
-  btn.className = userOn
-    ? 'inline-flex mb-1.5 px-3 py-1 rounded-full text-[11px] font-bold border border-amber-300/80 bg-amber-400/95 text-slate-900 backdrop-blur-md transition active:scale-95 items-center gap-1 shadow'
-    : 'inline-flex mb-1.5 px-3 py-1 rounded-full text-[11px] font-bold border border-white/30 bg-white/15 text-white/90 backdrop-blur-md transition active:scale-95 items-center gap-1 shadow';
-  btn.innerHTML = userOn ? '<span>🌟</span> <span>ทายหน้าดารา: เปิด</span>' : '<span>🙂</span> <span>ทายหน้าดารา: ปิด</span>';
-}
-
-function toggleUserFunnySelfie() {
-  const cur = localStorage.getItem('ptn_user_funny_selfie') !== 'false';
-  localStorage.setItem('ptn_user_funny_selfie', String(!cur));
-  applyUserFunnySelfieUI();
+  return !(typeof appSettings !== 'undefined' && appSettings.enable_funny_selfie_surprise === 'false');
 }
 
 function dismissFunnySelfieSurprise() {
