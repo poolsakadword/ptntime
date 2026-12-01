@@ -205,6 +205,7 @@ var appSettings = {
   enable_selfie_clockin_greetings: 'true',
   enable_selfie_break_greetings: 'true',
   enable_selfie_clockout_greetings: 'true',
+  enable_daily_fortune: 'true',
   enable_birthday_greeting: 'true',
   enable_saturday_greeting: 'true',
   selfie_custom_messages: 'สวัสดีตอนเช้าค่ะ วันนี้ยิ้มสดใสมาก ขอให้เป็นวันที่ราบรื่นและมีความสุขนะคะ 🌸\nพร้อมลุยงานวันนี้! ยิ้มรับลูกค้าด้วยหัวใจบริการค่ะ ✨\nเริ่มต้นวันใหม่ด้วยพลังบวก ขอให้การทำงานวันนี้ราบรื่นสำเร็จทุกสิ่งนะคะ 💖',
@@ -719,6 +720,9 @@ function updateShiftDisplay() {
 
 
 function applyFeatureToggles() {
+  if (typeof syncDailyFortuneEntryCard === 'function') {
+    syncDailyFortuneEntryCard();
+  }
   const leaveBtn = document.getElementById('subTabBtnLeave');
   const otBtn = document.getElementById('subTabBtnOt');
   const advBtn = document.getElementById('subTabBtnAdvance');
@@ -886,4 +890,195 @@ function applyAppFontSize(size) {
       btnLg.className = 'px-1.5 py-0.5 rounded bg-sky-600 text-white font-black shadow-sm';
     }
   }
+}
+
+// ==============================================================================
+// DAILY FORTUNE & 3-DIGIT LUCKY NUMBER (1 SET PER EMPLOYEE PER DAY)
+// ==============================================================================
+function getBangkokDateIsoForFortune() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().substring(0, 10);
+}
+
+function getDailyFortuneStorageKey(empId) {
+  return `ptn_daily_fortune_${empId || 'GUEST'}_${getBangkokDateIsoForFortune()}`;
+}
+
+function computeDailyFortuneForEmployee(empId) {
+  const dateStr = getBangkokDateIsoForFortune();
+  const seedStr = `${String(empId || 'PTN').toUpperCase()}|${dateStr}|PTN_LUCKY`;
+  let hash = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash ^= seedStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const positiveHash = hash >>> 0;
+  const luckyNum = String(positiveHash % 1000).padStart(3, '0');
+
+  const fortunes = [
+    { vibe: '🌟 ดวงงานรุ่งพุ่งแรง', msg: 'วันนี้มีเกณฑ์เจอลูกค้าใจดี ยิ้มง่าย คุยราบรื่น ปิดยอดสวยแน่นอน!', tip: 'เคล็ดลับ: ยิ้มทักทายลูกค้าคนแรกของวัน จะช่วยเรียกพลังบวกทั้งวัน ✨' },
+    { vibe: '💰 ดวงโชคลาภเด่น', msg: 'มีโอกาสได้รับข่าวดีเรื่องการเงินหรือคำชมจากหัวหน้างานและเพื่อนร่วมทีม!', tip: 'เคล็ดลับ: จัดโต๊ะทำงานหรือเคาน์เตอร์ให้เป็นระเบียบ เปิดทางรับทรัพย์ 💼' },
+    { vibe: '💖 ดวงเมตตามหานิยม', msg: 'วันนี้พูดจาอะไรใครก็เอ็นดู เพื่อนร่วมงานคอยช่วยเหลือ ทำให้งานเสร็จไวเกินคาด!', tip: 'เคล็ดลับ: ส่งคำขอบคุณให้เพื่อนร่วมทีมสัก 1 ครั้งวันนี้ 🌷' },
+    { vibe: '⚡ ดวงพลังกายเกินร้อย', msg: 'สมองปลอดโปร่ง แก้ปัญหาเฉพาะหน้าได้เฉียบคม งานยากแค่ไหนก็เอาอยู่!', tip: 'เคล็ดลับ: ดื่มน้ำเปล่าให้สดชื่นระหว่างวัน แล้วลุยได้เลย 💧' },
+    { vibe: '🍀 ดวงเฮงประจำสาขา', msg: 'จังหวะดีๆ กำลังวิ่งเข้าหา อาจมีเรื่องเซอร์ไพรส์เล็กๆ ให้ยิ้มได้ระหว่างวัน!', tip: 'เคล็ดลับ: ลองจำเลข 3 ตัววันนี้ไว้ เผื่อมีโชคเล็กๆ น้อยๆ 🎰' },
+    { vibe: '🌈 ดวงราบรื่นไร้อุปสรรค', msg: 'งานทุกอย่างเดินหน้าเป็นระบบ ไม่มีเรื่องให้ปวดหัว แถมมีเวลาพักผ่อนสบายใจ!', tip: 'เคล็ดลับ: ทำงานตามแผนทีละขั้น วันนี้ผ่านฉลุยแน่นอน 👍' },
+    { vibe: '🔥 ดวงโดดเด่นเป็นพิเศษ', msg: 'ความตั้งใจของคุณกำลังเข้าตาผู้ใหญ่ เตรียมรับพลังงานดีๆ ตลอดทั้งวัน!', tip: 'เคล็ดลับ: โฟกัสงานสำคัญช่วงเช้า จะสำเร็จไวกว่าที่คิด 🌟' },
+    { vibe: '☕ ดวงชิลล์แฮปปี้', msg: 'บรรยากาศการทำงานวันนี้เป็นกันเอง อบอุ่น มีรอยยิ้มและเสียงหัวเราะในทีม!', tip: 'เคล็ดลับ: หาเครื่องดื่มโปรดสักแก้วตอนพักเที่ยง เติมพลังใจ 🥤' }
+  ];
+
+  const f = fortunes[(positiveHash >>> 4) % fortunes.length];
+  return {
+    luckyNum,
+    vibe: f.vibe,
+    msg: f.msg,
+    tip: f.tip,
+    date: dateStr
+  };
+}
+
+function syncDailyFortuneEntryCard() {
+  const card = document.getElementById('dailyFortuneEntryCard');
+  if (!card) return;
+  if (appSettings.enable_daily_fortune === 'false') {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+
+  const empId = currentEmployee && currentEmployee.empId;
+  const subEl = document.getElementById('dailyFortuneEntrySub');
+  const badgeEl = document.getElementById('dailyFortuneEntryBadge');
+  if (!empId) {
+    if (subEl) subEl.textContent = 'แตะเปิดไพ่รับพลังบวกประจำวัน (1 ครั้ง/วัน)';
+    if (badgeEl) badgeEl.textContent = '✨ เปิดดู';
+    return;
+  }
+
+  const opened = localStorage.getItem(getDailyFortuneStorageKey(empId)) === '1';
+  if (opened) {
+    const info = computeDailyFortuneForEmployee(empId);
+    if (subEl) subEl.textContent = `เลขมงคลของคุณวันนี้: ${info.luckyNum} • ${info.vibe}`;
+    if (badgeEl) badgeEl.textContent = `🔢 ${info.luckyNum}`;
+  } else {
+    if (subEl) subEl.textContent = 'ยังไม่ได้เปิดวันนี้ — แตะเพื่อลุ้นเลขมงคล 3 ตัว!';
+    if (badgeEl) badgeEl.textContent = '✨ เปิดไพ่';
+  }
+}
+
+let _fortuneSpinTimer = null;
+
+function openDailyFortuneModal(autoFromClockIn = false) {
+  if (appSettings.enable_daily_fortune === 'false') return;
+  if (!currentEmployee || !currentEmployee.empId) {
+    if (!autoFromClockIn && typeof openEmployeePickerModal === 'function') {
+      openEmployeePickerModal();
+    }
+    return;
+  }
+
+  const modal = document.getElementById('modalDailyFortune');
+  if (!modal) return;
+
+  const empLabel = document.getElementById('fortuneModalEmpLabel');
+  if (empLabel) {
+    const nick = currentEmployee.nickname ? ` (${currentEmployee.nickname})` : '';
+    empLabel.textContent = `[${currentEmployee.empId}] ${currentEmployee.fullName || ''}${nick}`;
+  }
+
+  const d0 = document.getElementById('fortuneDigit0');
+  const d1 = document.getElementById('fortuneDigit1');
+  const d2 = document.getElementById('fortuneDigit2');
+  const resBox = document.getElementById('fortuneResultBox');
+  const btnReveal = document.getElementById('btnRevealDailyFortune');
+  const btnDone = document.getElementById('btnCloseDailyFortuneDone');
+
+  const alreadyOpened = localStorage.getItem(getDailyFortuneStorageKey(currentEmployee.empId)) === '1';
+  const info = computeDailyFortuneForEmployee(currentEmployee.empId);
+
+  if (alreadyOpened) {
+    if (d0) d0.textContent = info.luckyNum[0];
+    if (d1) d1.textContent = info.luckyNum[1];
+    if (d2) d2.textContent = info.luckyNum[2];
+    const vibeEl = document.getElementById('fortuneVibeTag');
+    const msgEl = document.getElementById('fortuneMessageText');
+    const tipEl = document.getElementById('fortuneTipText');
+    if (vibeEl) vibeEl.textContent = info.vibe;
+    if (msgEl) msgEl.textContent = info.msg;
+    if (tipEl) tipEl.textContent = info.tip;
+    resBox?.classList.remove('hidden');
+    btnReveal?.classList.add('hidden');
+    btnDone?.classList.remove('hidden');
+  } else {
+    if (d0) d0.textContent = '?';
+    if (d1) d1.textContent = '?';
+    if (d2) d2.textContent = '?';
+    resBox?.classList.add('hidden');
+    btnReveal?.classList.remove('hidden');
+    if (btnReveal) btnReveal.disabled = false;
+    btnDone?.classList.add('hidden');
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function closeDailyFortuneModal() {
+  if (_fortuneSpinTimer) {
+    clearInterval(_fortuneSpinTimer);
+    _fortuneSpinTimer = null;
+  }
+  document.getElementById('modalDailyFortune')?.classList.add('hidden');
+}
+
+function revealDailyFortuneCard() {
+  if (!currentEmployee || !currentEmployee.empId) return;
+  const info = computeDailyFortuneForEmployee(currentEmployee.empId);
+  const d0 = document.getElementById('fortuneDigit0');
+  const d1 = document.getElementById('fortuneDigit1');
+  const d2 = document.getElementById('fortuneDigit2');
+  const resBox = document.getElementById('fortuneResultBox');
+  const btnReveal = document.getElementById('btnRevealDailyFortune');
+  const btnDone = document.getElementById('btnCloseDailyFortuneDone');
+
+  if (btnReveal) btnReveal.disabled = true;
+  if (_fortuneSpinTimer) clearInterval(_fortuneSpinTimer);
+
+  let ticks = 0;
+  _fortuneSpinTimer = setInterval(() => {
+    ticks++;
+    if (ticks < 10 && d0) d0.textContent = String(Math.floor(Math.random() * 10));
+    else if (d0) d0.textContent = info.luckyNum[0];
+
+    if (ticks < 15 && d1) d1.textContent = String(Math.floor(Math.random() * 10));
+    else if (d1) d1.textContent = info.luckyNum[1];
+
+    if (ticks < 20 && d2) d2.textContent = String(Math.floor(Math.random() * 10));
+    else if (d2) d2.textContent = info.luckyNum[2];
+
+    if (ticks >= 20) {
+      clearInterval(_fortuneSpinTimer);
+      _fortuneSpinTimer = null;
+      try {
+        localStorage.setItem(getDailyFortuneStorageKey(currentEmployee.empId), '1');
+      } catch (e) {}
+      const vibeEl = document.getElementById('fortuneVibeTag');
+      const msgEl = document.getElementById('fortuneMessageText');
+      const tipEl = document.getElementById('fortuneTipText');
+      if (vibeEl) vibeEl.textContent = info.vibe;
+      if (msgEl) msgEl.textContent = info.msg;
+      if (tipEl) tipEl.textContent = info.tip;
+      resBox?.classList.remove('hidden');
+      btnReveal?.classList.add('hidden');
+      btnDone?.classList.remove('hidden');
+      syncDailyFortuneEntryCard();
+    }
+  }, 55);
+}
+
+function maybeTriggerDailyFortuneAfterClockIn() {
+  if (appSettings.enable_daily_fortune === 'false') return;
+  if (!currentEmployee || !currentEmployee.empId) return;
+  const alreadyOpened = localStorage.getItem(getDailyFortuneStorageKey(currentEmployee.empId)) === '1';
+  if (!alreadyOpened) {
+    openDailyFortuneModal(true);
+  }
+  syncDailyFortuneEntryCard();
 }

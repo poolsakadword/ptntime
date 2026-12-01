@@ -1186,12 +1186,45 @@ function populateSupervisorPayslipForm() {
   const toggle = document.getElementById('toggleAdminPayslip');
   if (toggle) toggle.checked = (appSettings.enable_payslip !== 'false');
 
+  const fortuneToggle = document.getElementById('toggleDailyFortune');
+  if (fortuneToggle) fortuneToggle.checked = (appSettings.enable_daily_fortune !== 'false');
+
   const modeSel = document.getElementById('selectPayslipReleaseMode');
   if (modeSel) modeSel.value = appSettings.payslip_release_mode || 'CLOSED_PERIODS_ONLY';
 
   const periodInput = document.getElementById('broadcastPeriodInput');
   if (periodInput && !periodInput.value) {
     periodInput.value = new Date().toISOString().substring(0, 7);
+  }
+}
+
+async function saveDailyFortuneSetting(isEnabled) {
+  const val = isEnabled ? 'true' : 'false';
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'saveSettings',
+        settings: { enable_daily_fortune: val }
+      })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      appSettings.enable_daily_fortune = val;
+      try { localStorage.setItem('ptn_app_settings', JSON.stringify(appSettings)); } catch (e) {}
+      if (typeof syncDailyFortuneEntryCard === 'function') syncDailyFortuneEntryCard();
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: isEnabled ? 'เปิดฟีเจอร์เปิดดวง & เลขมงคลแล้ว 🔮' : 'ปิดฟีเจอร์เปิดดวง & เลขมงคลแล้ว',
+        timer: 1800,
+        showConfirmButton: false
+      });
+    }
+  } catch (e) {
+    Swal.fire('เกิดข้อผิดพลาด', e.message, 'error');
   }
 }
 

@@ -228,6 +228,10 @@ async function submitClockWithPhoto(type, qrToken, photoUrl) {
               <p class="text-xs text-slate-500 pt-1">📸 บันทึกรูปถ่ายและพิกัด GPS สำเร็จ</p>
             </div>
           `
+        }).then(() => {
+          if (typeof maybeTriggerDailyFortuneAfterClockIn === 'function') {
+            maybeTriggerDailyFortuneAfterClockIn();
+          }
         });
       } else if (type === 'BREAK_OUT') {
         scheduleBreakReminders(data.breakOutTime || new Date().toLocaleTimeString('th-TH'));

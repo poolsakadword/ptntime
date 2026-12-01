@@ -314,6 +314,22 @@
           </button>
         </div>
 
+        <!-- Daily Fortune & Lucky Number Toggle Card -->
+        <div class="bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-xs md:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>🔮</span> เปิดดวง &amp; เลขมงคล 3 ตัวประจำวัน
+              </h4>
+              <p class="text-[11px] text-slate-600 mt-0.5">สุ่มคำทำนายพลังบวก + เลขมงคล 3 ตัวหลังสแกนเข้างานเช้า (1 ชุด/วัน)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="toggleDailyFortune" onchange="saveDailyFortuneSetting(this.checked)" class="sr-only peer" checked>
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
+            </label>
+          </div>
+        </div>
+
         <!-- Push Broadcast Card -->
         <div class="bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200 rounded-2xl p-4 space-y-3">
           <div>
@@ -357,9 +373,9 @@
   </div>
 
   <!-- Main JavaScript Modules -->
-  <script src="js/modules/core.js?v=12.13"></script>
+  <script src="js/modules/core.js?v=12.15"></script>
   <script src="js/modules/device-lock.js?v=12.06"></script>
-  <script src="js/modules/supervisor.js?v=12.13"></script>
+  <script src="js/modules/supervisor.js?v=12.15"></script>
   <script>
     // Tab Switcher for Admin Portal
     function switchAdminTab(tabName) {
