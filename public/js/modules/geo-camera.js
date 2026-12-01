@@ -1522,9 +1522,21 @@ function pickCelebrityMatch() {
     { name: 'ชาอึนอู (Cha Eun-woo)', caption: 'เบ้าหน้าฟ้าประทาน สาขานี้มีอปป้าแล้ว! 💙' },
     { name: 'กงยู (Gong Yoo)', caption: 'อบอุ่นละมุนใจ ฟีลพระเอกซีรีส์เกาหลี ☕' },
     { name: 'พี่ตูน Bodyslam', caption: 'สายลุยพลังล้น พร้อมวิ่งส่งความสุข 🏃‍♂️' },
+    { name: 'หมาก ปริญ', caption: 'ยิ้มทีละลายทั้งสาขา ออร่าพระเอกสุดๆ 🌟' },
+    { name: 'เจมส์ จิรายุ', caption: 'หน้าใสละมุน ดูดีมีเสน่ห์แบบคุณชาย ✨' },
+    { name: 'บิวกิ้น พุฒิพงศ์', caption: 'ออร่าศิลปินหนุ่มสุดคูล เสียงเพราะหน้าดี 🎤' },
+    { name: 'ต่อ ธนภพ', caption: 'ลุคเท่มาดนิ่ง ดูดีมีสไตล์ทุกมุมมอง 😎' },
+    { name: 'นาย ณภัทร', caption: 'สุภาพบุรุษสุดหล่อ อบอุ่นใจดีประจำทีม 💐' },
+    { name: 'พัคซอจุน (Park Seo-joon)', caption: 'เถ้าแก่แห่ง PTN มาดเท่ระดับพระเอก Itaewon! 🔥' },
+    { name: 'จองกุก BTS', caption: 'Golden Maknae แห่งทีม พลังงานเต็มร้อย ⚡' },
+    { name: 'อีมินโฮ (Lee Min-ho)', caption: 'หล่อหรูดูแพง ออร่าเจ้าชายเกาหลีมาเอง 👑' },
+    { name: 'ซงจุงกิ (Song Joong-ki)', caption: 'หน้าเด็กตลอดกาล ละมุนเกินต้าน! 💙' },
+    { name: 'นนท์ ธนนท์', caption: 'อารมณ์ดีเสียงดี หน้าตาน่ารักเป็นกันเอง 🎶' },
+    { name: 'โอม ภวัต', caption: 'สดใสพลังบวก ยิ้มกว้างพร้อมลุยงาน! 😄' },
     { name: 'แจ็ค แฟนฉัน', caption: 'สายฮาอารมณ์ดี ใครอยู่ใกล้ก็มีรอยยิ้ม 😄' },
     { name: 'โน้ส อุดม', caption: 'หน้าตาดูมีเรื่องเล่า ขอเดี่ยวสัก 1 บท! 🎤' },
-    { name: 'หม่ำ จ๊กมก', caption: 'หน้าตาน่าเอ็นดูระดับตำนานตลกไทย! 🤣' }
+    { name: 'หม่ำ จ๊กมก', caption: 'หน้าตาน่าเอ็นดูระดับตำนานตลกไทย! 🤣' },
+    { name: 'เท่ง เถิดเทิง', caption: 'สายฮาระดับซุปตาร์ เจอหน้าก็อารมณ์ดีแล้ว 😂' }
   ];
 
   const femaleCelebs = [
@@ -1533,8 +1545,21 @@ function pickCelebrityMatch() {
     { name: 'เบลล่า ราณี', caption: 'สวยสง่าออร่าจับ แม่นายแห่ง PTN 💖' },
     { name: 'ไอยู (IU)', caption: 'น่ารักสดใส สไตล์ไอดอลเกาหลีสุดๆ ✨' },
     { name: 'ใบเฟิร์น พิมพ์ชนก', caption: 'สวยน่ารักเป็นธรรมชาติ เสน่ห์ล้นจอ! 💕' },
+    { name: 'ใหม่ ดาวิกา', caption: 'สวยคมระดับอินเตอร์ ออร่านางพญามาเต็ม 👑' },
+    { name: 'ชมพู่ อารยา', caption: 'ตัวแม่แฟชั่นนิสต้า สวยเก๋ทุกองศา! 💃' },
+    { name: 'คิมเบอร์ลี่', caption: 'สวยหวานดูแพง ยิ้มสดใสมีเสน่ห์สุดๆ 🌹' },
+    { name: 'มิว นิษฐา', caption: 'น่ารักละมุนอ่อนโยน ดูดีมีออร่า 🌷' },
+    { name: 'โบว์ เมลดา', caption: 'สดใสร่าเริง น่ารักเป็นธรรมชาติเกินต้าน! 💖' },
+    { name: 'อิงฟ้า วราหะ', caption: 'สวยปังระดับมิสแกรนด์ ออร่าจับสุดๆ ✨' },
+    { name: 'เจนนี่ BLACKPINK', caption: 'สวยชิคมีสไตล์ ลุคคุณหนูสุดคูล 🖤💗' },
+    { name: 'จีซู BLACKPINK', caption: 'สวยหวานละมุน ระดับนางเอกซีรีส์เกาหลี 🌸' },
+    { name: 'ฮันโซฮี (Han So-hee)', caption: 'สวยเท่มีเสน่ห์ มองกี่ทีก็ปัง! 🔥' },
+    { name: 'ซูจี (Suzy)', caption: 'รักแรกแห่งชาติ หน้าใสละมุนใจ 💐' },
+    { name: 'อิ้งค์ วรันธร', caption: 'น่ารักสดใส ฟีลเจ้าหญิงแห่งวงการเพลง 🎶' },
+    { name: 'วี วิโอเลต', caption: 'เก๋มีสไตล์ ยิ้มทีโลกสดใสเลย ✨' },
     { name: 'ตั๊ก ศิริพร', caption: 'สวยด้วย ฮาด้วย พลังบวกมาเต็ม! 😆' },
-    { name: 'ตุ๊กกี้ ชิงร้อย', caption: 'ตัวแม่สายฮา พลังงานล้นเหลือประจำทีม! 🎉' }
+    { name: 'ตุ๊กกี้ ชิงร้อย', caption: 'ตัวแม่สายฮา พลังงานล้นเหลือประจำทีม! 🎉' },
+    { name: 'ปุ๊กกี้ ปวีณ์นุช', caption: 'อารมณ์ดีมีอารมณ์ขัน อยู่ด้วยแล้วไม่มีเบื่อ 😂' }
   ];
 
   let pool = [];
@@ -1546,7 +1571,10 @@ function pickCelebrityMatch() {
     pool = maleCelebs.concat(femaleCelebs);
   }
 
-  const celeb = pool[Math.floor(Math.random() * pool.length)];
+  const lastPicked = localStorage.getItem('ptn_last_celeb_match') || '';
+  const filteredPool = pool.length > 1 ? pool.filter(c => c.name !== lastPicked) : pool;
+  const celeb = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+  try { localStorage.setItem('ptn_last_celeb_match', celeb.name); } catch (e) {}
   const pct = 88 + Math.floor(Math.random() * 11); // 88% - 98%
   return { name: celeb.name, caption: celeb.caption, pct };
 }
