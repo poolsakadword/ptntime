@@ -903,6 +903,10 @@ function getDailyFortuneStorageKey(empId) {
   return `ptn_daily_fortune_${empId || 'GUEST'}_${getBangkokDateIsoForFortune()}`;
 }
 
+function getDailyFortuneDataCacheKey(empId) {
+  return `ptn_daily_fortune_data_${empId || 'GUEST'}_${getBangkokDateIsoForFortune()}`;
+}
+
 function computeDailyFortuneForEmployee(empId) {
   const dateStr = getBangkokDateIsoForFortune();
   const birthRaw = (currentEmployee && (currentEmployee.birthDate || currentEmployee.birth_date)) || '';
@@ -953,13 +957,30 @@ function computeDailyFortuneForEmployee(empId) {
   }
 
   const f = fortunes[(positiveHash >>> 4) % fortunes.length];
-  return {
+  const result = {
     luckyNum,
+    birthDayLabel,
+    isBirthdayToday,
     vibe: f.vibe,
     msg: f.msg,
     tip: birthDayLabel ? `${f.tip} (อิงพื้นดวงคนเกิด${birthDayLabel})` : f.tip,
     date: dateStr
   };
+
+  try {
+    const cachedRaw = localStorage.getItem(getDailyFortuneDataCacheKey(empId));
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && cached.vibe && cached.msg) {
+        result.vibe = cached.vibe;
+        result.msg = cached.msg;
+        result.tip = cached.tip || result.tip;
+        result.source = cached.source || 'gemini';
+      }
+    }
+  } catch (e) {}
+
+  return result;
 }
 
 function hasClockedInTodayForFortune() {
@@ -1106,8 +1127,28 @@ function revealDailyFortuneCard() {
   if (btnReveal) btnReveal.disabled = true;
   if (_fortuneSpinTimer) clearInterval(_fortuneSpinTimer);
 
+  // Start Gemini AI fortune fetch in parallel with the 1.1s digit spin
+  let aiFortunePromise = null;
+  if (!info.source) {
+    aiFortunePromise = fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'getDailyAiFortune',
+        empId: currentEmployee.empId,
+        nickname: currentEmployee.nickname || '',
+        fullName: currentEmployee.fullName || currentEmployee.full_name || '',
+        department: currentEmployee.department || '',
+        birthDayLabel: info.birthDayLabel || '',
+        isBirthdayToday: Boolean(info.isBirthdayToday),
+        luckyNum: info.luckyNum,
+        dateStr: info.date
+      })
+    }).then(r => r.json()).catch(() => null);
+  }
+
   let ticks = 0;
-  _fortuneSpinTimer = setInterval(() => {
+  _fortuneSpinTimer = setInterval(async () => {
     ticks++;
     if (ticks < 10 && d0) d0.textContent = String(Math.floor(Math.random() * 10));
     else if (d0) d0.textContent = info.luckyNum[0];
@@ -1121,15 +1162,37 @@ function revealDailyFortuneCard() {
     if (ticks >= 20) {
       clearInterval(_fortuneSpinTimer);
       _fortuneSpinTimer = null;
+
+      let finalFortune = { vibe: info.vibe, msg: info.msg, tip: info.tip };
+      if (aiFortunePromise) {
+        try {
+          const aiRes = await Promise.race([
+            aiFortunePromise,
+            new Promise(resolve => setTimeout(() => resolve(null), 1500))
+          ]);
+          if (aiRes && aiRes.success && aiRes.fortune) {
+            finalFortune = {
+              vibe: aiRes.fortune.vibe,
+              msg: aiRes.fortune.msg,
+              tip: aiRes.fortune.tip || info.tip,
+              source: 'gemini'
+            };
+            try {
+              localStorage.setItem(getDailyFortuneDataCacheKey(currentEmployee.empId), JSON.stringify(finalFortune));
+            } catch (e) {}
+          }
+        } catch (e) {}
+      }
+
       try {
         localStorage.setItem(getDailyFortuneStorageKey(currentEmployee.empId), '1');
       } catch (e) {}
       const vibeEl = document.getElementById('fortuneVibeTag');
       const msgEl = document.getElementById('fortuneMessageText');
       const tipEl = document.getElementById('fortuneTipText');
-      if (vibeEl) vibeEl.textContent = info.vibe;
-      if (msgEl) msgEl.textContent = info.msg;
-      if (tipEl) tipEl.textContent = info.tip;
+      if (vibeEl) vibeEl.textContent = finalFortune.vibe;
+      if (msgEl) msgEl.textContent = finalFortune.msg;
+      if (tipEl) tipEl.textContent = finalFortune.tip;
       resBox?.classList.remove('hidden');
       btnReveal?.classList.add('hidden');
       btnDone?.classList.remove('hidden');
