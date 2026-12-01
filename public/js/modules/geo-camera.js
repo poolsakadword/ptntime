@@ -1588,6 +1588,85 @@ function drawFunnyPropsOverlay(ctx, w, h, propMode) {
   ctx.restore();
 }
 
+function pickCelebrityMatch() {
+  const rawName = String(
+    (typeof currentEmployee !== 'undefined' && currentEmployee && (currentEmployee.full_name || currentEmployee.fullName || currentEmployee.name)) || ''
+  ).trim();
+
+  const maleCelebs = [
+    { name: 'ณเดชน์ คูกิมิยะ', caption: 'หล่อคมเข้ม ออร่าพระเอกมาเอง! ✨' },
+    { name: 'มาริโอ้ เมาเร่อ', caption: 'หน้าใสอมชมพู หล่อละมุนระดับเอเชีย 😎' },
+    { name: 'ชาอึนอู (Cha Eun-woo)', caption: 'เบ้าหน้าฟ้าประทาน สาขานี้มีอปป้าแล้ว! 💙' },
+    { name: 'กงยู (Gong Yoo)', caption: 'อบอุ่นละมุนใจ ฟีลพระเอกซีรีส์เกาหลี ☕' },
+    { name: 'พี่ตูน Bodyslam', caption: 'สายลุยพลังล้น พร้อมวิ่งส่งความสุข 🏃‍♂️' },
+    { name: 'แจ็ค แฟนฉัน', caption: 'สายฮาอารมณ์ดี ใครอยู่ใกล้ก็มีรอยยิ้ม 😄' },
+    { name: 'โน้ส อุดม', caption: 'หน้าตาดูมีเรื่องเล่า ขอเดี่ยวสัก 1 บท! 🎤' },
+    { name: 'หม่ำ จ๊กมก', caption: 'หน้าตาน่าเอ็นดูระดับตำนานตลกไทย! 🤣' }
+  ];
+
+  const femaleCelebs = [
+    { name: 'ลิซ่า BLACKPINK', caption: 'ออร่าซุปตาร์ระดับโลก! สวยสับไม่หลับใน 🌟' },
+    { name: 'ญาญ่า อุรัสยา', caption: 'ยิ้มหวานละลายใจ นางเอกตัวท็อปประจำสาขา 🌸' },
+    { name: 'เบลล่า ราณี', caption: 'สวยสง่าออร่าจับ แม่นายแห่ง PTN 💖' },
+    { name: 'ไอยู (IU)', caption: 'น่ารักสดใส สไตล์ไอดอลเกาหลีสุดๆ ✨' },
+    { name: 'ใบเฟิร์น พิมพ์ชนก', caption: 'สวยน่ารักเป็นธรรมชาติ เสน่ห์ล้นจอ! 💕' },
+    { name: 'ตั๊ก ศิริพร', caption: 'สวยด้วย ฮาด้วย พลังบวกมาเต็ม! 😆' },
+    { name: 'ตุ๊กกี้ ชิงร้อย', caption: 'ตัวแม่สายฮา พลังงานล้นเหลือประจำทีม! 🎉' }
+  ];
+
+  let pool = [];
+  if (/^(นาย)/.test(rawName)) {
+    pool = maleCelebs;
+  } else if (/^(นางสาว|น\.ส\.|นาง)/.test(rawName)) {
+    pool = femaleCelebs;
+  } else {
+    pool = maleCelebs.concat(femaleCelebs);
+  }
+
+  const celeb = pool[Math.floor(Math.random() * pool.length)];
+  const pct = 88 + Math.floor(Math.random() * 11); // 88% - 98%
+  return { name: celeb.name, caption: celeb.caption, pct };
+}
+
+function drawCelebrityLookAlikeOverlay(ctx, w, h, matchInfo) {
+  ctx.save();
+  // Magazine / TV Show Spotlight Frame
+  const frameGrad = ctx.createLinearGradient(0, 0, w, h);
+  frameGrad.addColorStop(0, '#f59e0b');
+  frameGrad.addColorStop(0.5, '#ec4899');
+  frameGrad.addColorStop(1, '#6366f1');
+  ctx.strokeStyle = frameGrad;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, w - 10, h - 10);
+
+  // Top-left CELEB MATCH pill
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  drawCanvasRoundRect(ctx, 14, 14, 114, 26, 13);
+  ctx.fill();
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 11px Prompt, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('✨ CELEB MATCH', 22, 31);
+
+  // Top-right % Similarity pill
+  ctx.fillStyle = '#ec4899';
+  drawCanvasRoundRect(ctx, w - 98, 14, 84, 26, 13);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px Prompt, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`เหมือน ${matchInfo.pct}%`, w - 56, 31);
+
+  // Bottom Celeb Banner
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+  ctx.fillRect(10, h - 54, w - 20, 44);
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = 'bold 14px Prompt, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`คล้าย: ${matchInfo.name}`, w / 2, h - 27);
+  ctx.restore();
+}
+
 function showFunnySelfieSurprise(sourceCanvas) {
   if (!isFunnySelfieEnabled()) return Promise.resolve();
   const overlay = document.getElementById('camFunnySurpriseOverlay');
@@ -1603,6 +1682,9 @@ function showFunnySelfieSurprise(sourceCanvas) {
   pCtx.drawImage(sourceCanvas, 0, 0, w, h);
 
   const effects = [
+    { type: 'CELEB', title: '🌟 วันนี้คุณหน้าคล้ายดารา!', caption: '' },
+    { type: 'CELEB', title: '🌟 AI ทายหน้าเหมือนดารา!', caption: '' },
+    { type: 'CELEB', title: '📸 หน้าตาดีระดับซุปตาร์!', caption: '' },
     { type: 'WARP', mode: 'BULGE', title: '🤪 โหมดกระจกโค้งหัวโต!', caption: 'แก้มป่องน่ารักเกินต้าน! 🎈' },
     { type: 'WARP', mode: 'PINCH', title: '👽 โหมดหน้าเอเลี่ยน!', caption: 'เอเลี่ยนแอบมาสแกนนิ้วแทนหรือเปล่า?! 🛸' },
     { type: 'WARP', mode: 'WAVE', title: '〰️ โหมดหน้าเยลลี่ดุ๊กดิ๊ก!', caption: 'ตื่นเช้าจนหน้าละลายเป็นคลื่นแล้วจ้า~ 🌊' },
@@ -1612,14 +1694,19 @@ function showFunnySelfieSurprise(sourceCanvas) {
   ];
   const picked = effects[Math.floor(Math.random() * effects.length)];
 
-  if (picked.type === 'WARP') {
+  let finalCaption = picked.caption;
+  if (picked.type === 'CELEB') {
+    const matchInfo = pickCelebrityMatch();
+    drawCelebrityLookAlikeOverlay(pCtx, w, h, matchInfo);
+    finalCaption = `${matchInfo.name} (${matchInfo.pct}%) — ${matchInfo.caption}`;
+  } else if (picked.type === 'WARP') {
     applyPixelWarp(pCtx, w, h, picked.mode);
   } else {
     drawFunnyPropsOverlay(pCtx, w, h, picked.mode);
   }
 
   if (titleEl) titleEl.textContent = picked.title;
-  if (captionEl) captionEl.textContent = picked.caption;
+  if (captionEl) captionEl.textContent = finalCaption;
 
   overlay.classList.remove('hidden');
   overlay.classList.add('flex');
