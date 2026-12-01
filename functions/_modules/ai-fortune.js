@@ -41,21 +41,25 @@ export const aiFortuneHandlers = {
     `.trim();
 
     try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
       const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${geminiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             generationConfig: {
               temperature: 0.65,
-              maxOutputTokens: 600,
+              maxOutputTokens: 320,
               thinkingConfig: { thinkingBudget: 0 }
             }
           })
         }
       );
+      clearTimeout(timer);
       const gData = await gRes.json();
       const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
