@@ -905,7 +905,24 @@ function getDailyFortuneStorageKey(empId) {
 
 function computeDailyFortuneForEmployee(empId) {
   const dateStr = getBangkokDateIsoForFortune();
-  const seedStr = `${String(empId || 'PTN').toUpperCase()}|${dateStr}|PTN_LUCKY`;
+  const birthRaw = (currentEmployee && (currentEmployee.birthDate || currentEmployee.birth_date)) || '';
+  const birthStr = String(birthRaw).trim().substring(0, 10);
+
+  // Determine birth day-of-week (Thai) & whether today is employee's birthday
+  let birthDayLabel = '';
+  let isBirthdayToday = false;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(birthStr)) {
+    const bDt = new Date(birthStr + 'T00:00:00+07:00');
+    if (!Number.isNaN(bDt.getTime())) {
+      const thaiWeekdays = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+      birthDayLabel = thaiWeekdays[bDt.getDay()] || '';
+      if (birthStr.substring(5, 10) === dateStr.substring(5, 10)) {
+        isBirthdayToday = true;
+      }
+    }
+  }
+
+  const seedStr = `${String(empId || 'PTN').toUpperCase()}|${birthStr}|${dateStr}|PTN_LUCKY`;
   let hash = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
     hash ^= seedStr.charCodeAt(i);
@@ -925,12 +942,22 @@ function computeDailyFortuneForEmployee(empId) {
     { vibe: '☕ ดวงชิลล์แฮปปี้', msg: 'บรรยากาศการทำงานวันนี้เป็นกันเอง อบอุ่น มีรอยยิ้มและเสียงหัวเราะในทีม!', tip: 'เคล็ดลับ: หาเครื่องดื่มโปรดสักแก้วตอนพักเที่ยง เติมพลังใจ 🥤' }
   ];
 
+  if (isBirthdayToday) {
+    return {
+      luckyNum,
+      vibe: '🎂 สุขสันต์วันเกิด! ดวงเฮงคูณสอง',
+      msg: 'สุขสันต์วันเกิดนะคะ! ขอให้ปีนี้สุขภาพแข็งแรง การงานก้าวหน้า เงินทองไหลมาเทมา 🎉',
+      tip: `คำนวณพิเศษจากวันเกิด${birthDayLabel ? ' (' + birthDayLabel + ')' : ''} + วันเกิดของคุณวันนี้ 💖`,
+      date: dateStr
+    };
+  }
+
   const f = fortunes[(positiveHash >>> 4) % fortunes.length];
   return {
     luckyNum,
     vibe: f.vibe,
     msg: f.msg,
-    tip: f.tip,
+    tip: birthDayLabel ? `${f.tip} (อิงพื้นดวงคนเกิด${birthDayLabel})` : f.tip,
     date: dateStr
   };
 }
