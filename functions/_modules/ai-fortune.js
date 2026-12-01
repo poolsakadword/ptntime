@@ -49,17 +49,18 @@ export const aiFortuneHandlers = {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.75,
-              maxOutputTokens: 320,
-              responseMimeType: 'application/json'
+              temperature: 0.65,
+              maxOutputTokens: 600,
+              thinkingConfig: { thinkingBudget: 0 }
             }
           })
         }
       );
       const gData = await gRes.json();
-      const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) return { success: false, reason: 'EMPTY_RESPONSE' };
-      const parsed = JSON.parse(rawText);
+      const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) return { success: false, reason: 'EMPTY_RESPONSE' };
+      const parsed = JSON.parse(jsonMatch[0]);
       if (!parsed.vibe || !parsed.msg) return { success: false, reason: 'INVALID_JSON' };
       return {
         success: true,
