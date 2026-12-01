@@ -218,6 +218,9 @@ async function submitClockWithPhoto(type, qrToken, photoUrl) {
     if (data.success) {
       if (type === 'IN') {
         clearBreakReminders();
+        window.currentTodayLog = window.currentTodayLog || {};
+        window.currentTodayLog.clock_in = data.clockInTime || 'CLOCKED_IN';
+        if (typeof syncDailyFortuneEntryCard === 'function') syncDailyFortuneEntryCard();
         Swal.fire({
           icon: 'success',
           title: 'บันทึกเวลาเข้างานสำเร็จ!',
@@ -365,6 +368,7 @@ async function loadTodayStatus() {
       window.currentTodayLog = log || null;
       window.currentBranchConfig = data.branchConfig || null;
       updateShiftDisplay();
+      if (typeof syncDailyFortuneEntryCard === 'function') syncDailyFortuneEntryCard();
 
       if (log && log.clock_in) {
         if (lateEl) {

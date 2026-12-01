@@ -935,6 +935,10 @@ function computeDailyFortuneForEmployee(empId) {
   };
 }
 
+function hasClockedInTodayForFortune() {
+  return Boolean(window.currentTodayLog && window.currentTodayLog.clock_in && window.currentTodayLog.clock_in !== '-');
+}
+
 function syncDailyFortuneEntryCard() {
   const card = document.getElementById('dailyFortuneEntryCard');
   if (!card) return;
@@ -948,10 +952,34 @@ function syncDailyFortuneEntryCard() {
   const subEl = document.getElementById('dailyFortuneEntrySub');
   const badgeEl = document.getElementById('dailyFortuneEntryBadge');
   if (!empId) {
-    if (subEl) subEl.textContent = 'แตะเปิดไพ่รับพลังบวกประจำวัน (1 ครั้ง/วัน)';
-    if (badgeEl) badgeEl.textContent = '✨ เปิดดู';
+    card.className = 'cursor-pointer px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 shadow-xs transition';
+    if (subEl) {
+      subEl.className = 'text-[11px] text-slate-600 font-medium truncate';
+      subEl.textContent = 'เลือกรหัสพนักงานและสแกนเข้างาน เพื่อปลดล็อก!';
+    }
+    if (badgeEl) {
+      badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 flex-shrink-0';
+      badgeEl.textContent = '🔒 รอเข้างาน';
+    }
     return;
   }
+
+  if (!hasClockedInTodayForFortune()) {
+    card.className = 'cursor-pointer px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 shadow-xs hover:bg-slate-100 transition';
+    if (subEl) {
+      subEl.className = 'text-[11px] text-slate-600 font-medium truncate';
+      subEl.textContent = 'สแกนเข้างานวันนี้ก่อน เพื่อปลดล็อกเลขมงคล 3 ตัว!';
+    }
+    if (badgeEl) {
+      badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 flex-shrink-0';
+      badgeEl.textContent = '🔒 รอเข้างาน';
+    }
+    return;
+  }
+
+  card.className = 'cursor-pointer px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-violet-50 via-fuchsia-50 to-amber-50 border border-violet-200/80 flex items-center justify-between gap-2 shadow-xs hover:shadow-md active:scale-[0.99] transition';
+  if (subEl) subEl.className = 'text-[11px] text-violet-700 font-medium truncate';
+  if (badgeEl) badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-xs flex-shrink-0';
 
   const opened = localStorage.getItem(getDailyFortuneStorageKey(empId)) === '1';
   if (opened) {
@@ -959,7 +987,7 @@ function syncDailyFortuneEntryCard() {
     if (subEl) subEl.textContent = `เลขมงคลของคุณวันนี้: ${info.luckyNum} • ${info.vibe}`;
     if (badgeEl) badgeEl.textContent = `🔢 ${info.luckyNum}`;
   } else {
-    if (subEl) subEl.textContent = 'ยังไม่ได้เปิดวันนี้ — แตะเพื่อลุ้นเลขมงคล 3 ตัว!';
+    if (subEl) subEl.textContent = 'ปลดล็อกแล้ว! แตะเพื่อลุ้นเลขมงคล 3 ตัววันนี้';
     if (badgeEl) badgeEl.textContent = '✨ เปิดไพ่';
   }
 }
@@ -972,6 +1000,16 @@ function openDailyFortuneModal(autoFromClockIn = false) {
     if (!autoFromClockIn && typeof openEmployeePickerModal === 'function') {
       openEmployeePickerModal();
     }
+    return;
+  }
+  if (!autoFromClockIn && !hasClockedInTodayForFortune()) {
+    Swal.fire({
+      icon: 'info',
+      title: 'สแกนเข้างานวันนี้ก่อนนะ! 🌅',
+      text: 'กรุณาสแกนเข้างานก่อน เพื่อปลดล็อกการ์ดเปิดดวง & เลขมงคล 3 ตัวประจำวัน ✨',
+      timer: 2600,
+      showConfirmButton: false
+    });
     return;
   }
 
