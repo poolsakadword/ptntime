@@ -93,11 +93,25 @@ function handleAppAnnouncementConfirm() {
 
 
 async function restoreSavedEmployee() {
-  const saved = localStorage.getItem('ptn_time_emp');
+  let saved = localStorage.getItem('ptn_time_emp') || (typeof getPersistentCookie === 'function' ? getPersistentCookie('ptn_time_emp') : null);
+  if (!saved && typeof idbPersistGet === 'function') {
+    saved = await idbPersistGet('ptn_time_emp');
+    if (saved) {
+      try { localStorage.setItem('ptn_time_emp', saved); } catch (e) {}
+    }
+  }
   if (saved) {
     try {
       currentEmployee = JSON.parse(saved);
-      const devId = getOrCreateDeviceId();
+      let devId = getOrCreateDeviceId();
+      if (typeof idbPersistGet === 'function') {
+        const idbDev = await idbPersistGet('ptn_device_id');
+        if (idbDev && idbDev !== devId && !getPersistentCookie('ptn_device_id')) {
+          devId = idbDev;
+          try { localStorage.setItem('ptn_device_id', devId); } catch (e) {}
+          if (typeof setPersistentCookie === 'function') setPersistentCookie('ptn_device_id', devId, 365);
+        }
+      }
       // Verify with backend if device is still bound
       try {
         const res = await fetch(API_URL + '?action=checkDeviceBinding&empId=' + encodeURIComponent(currentEmployee.empId) + '&deviceId=' + encodeURIComponent(devId));
@@ -106,7 +120,7 @@ async function restoreSavedEmployee() {
           if (data.isResigned) {
             currentEmployee = null;
             isDeviceLocked = false;
-            localStorage.removeItem('ptn_time_emp');
+            if (typeof clearPersistentSession === 'function') clearPersistentSession(); else localStorage.removeItem('ptn_time_emp');
             updateHeaderEmployeeView();
             Swal.fire({
               icon: 'error',
@@ -123,7 +137,7 @@ async function restoreSavedEmployee() {
               // Account bound to another device!
               currentEmployee = null;
               isDeviceLocked = false;
-              localStorage.removeItem('ptn_time_emp');
+              if (typeof clearPersistentSession === 'function') clearPersistentSession(); else localStorage.removeItem('ptn_time_emp');
               updateHeaderEmployeeView();
               Swal.fire({
                 icon: 'warning',
@@ -140,13 +154,14 @@ async function restoreSavedEmployee() {
 
           if (data.employee) {
             currentEmployee = { ...currentEmployee, ...data.employee };
+            if (typeof savePersistentSession === 'function') savePersistentSession(currentEmployee);
           }
           if (data.branchId) {
             currentEmployee.branchId = data.branchId;
             currentEmployee.allowAllBranches = data.allowAllBranches;
           }
           try {
-            localStorage.setItem('ptn_time_emp', JSON.stringify(currentEmployee));
+            if (typeof savePersistentSession === 'function') savePersistentSession(currentEmployee); else localStorage.setItem('ptn_time_emp', JSON.stringify(currentEmployee));
           } catch(e) {}
         }
       } catch(err) {
@@ -806,7 +821,7 @@ async function confirmEmployeeLogin() {
     // Success
     currentEmployee = data.employee;
     isDeviceLocked = true;
-    localStorage.setItem('ptn_time_emp', JSON.stringify(currentEmployee));
+    if (typeof savePersistentSession === 'function') savePersistentSession(currentEmployee); else localStorage.setItem('ptn_time_emp', JSON.stringify(currentEmployee));
     updateHeaderEmployeeView();
     closeEmployeePickerModal();
     loadTodayStatus();

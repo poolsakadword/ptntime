@@ -271,13 +271,127 @@ function renderLeaveTypeOptions() {
   }
 }
 
+function setPersistentCookie(name, value, days = 365) {
+  try {
+    const expires = new Date(Date.now() + days * 86400 * 1000).toUTCString();
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function getPersistentCookie(name) {
+  try {
+    const prefix = name + '=';
+    const parts = document.cookie.split(';');
+    for (let i = 0; i < parts.length; i++) {
+      const c = parts[i].trim();
+      if (c.startsWith(prefix)) {
+        return decodeURIComponent(c.substring(prefix.length));
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function deletePersistentCookie(name) {
+  try {
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function openPersistDb() {
+  return new Promise((resolve, reject) => {
+    try {
+      if (!window.indexedDB) return reject(new Error('No IDB'));
+      const req = indexedDB.open('ptn_time_persist', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+async function idbPersistSet(key, val) {
+  try {
+    const db = await openPersistDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
+async function idbPersistGet(key) {
+  try {
+    const db = await openPersistDb();
+    const res = await new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readonly');
+      const req = tx.objectStore('kv').get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return res;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbPersistRemove(key) {
+  try {
+    const db = await openPersistDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
+function savePersistentSession(empObj) {
+  if (!empObj || !empObj.empId) return;
+  const jsonStr = JSON.stringify(empObj);
+  try { localStorage.setItem('ptn_time_emp', jsonStr); } catch (e) {}
+  const compact = JSON.stringify({
+    empId: empObj.empId,
+    fullName: empObj.fullName || empObj.full_name || '',
+    nickname: empObj.nickname || '',
+    department: empObj.department || '',
+    position: empObj.position || '',
+    branchId: empObj.branchId || empObj.branch_id || 'B01'
+  });
+  setPersistentCookie('ptn_time_emp', compact, 365);
+  idbPersistSet('ptn_time_emp', jsonStr);
+}
+
+function clearPersistentSession() {
+  try { localStorage.removeItem('ptn_time_emp'); } catch (e) {}
+  deletePersistentCookie('ptn_time_emp');
+  idbPersistRemove('ptn_time_emp');
+}
+
 // Synchronously hydrate cached settings & employee immediately to prevent initial UI flash
 try {
   const cachedSettings = localStorage.getItem('ptn_app_settings');
   if (cachedSettings) {
     appSettings = { ...appSettings, ...JSON.parse(cachedSettings) };
   }
-  const cachedEmp = localStorage.getItem('ptn_time_emp');
+  let cachedEmp = localStorage.getItem('ptn_time_emp');
+  if (!cachedEmp) {
+    cachedEmp = getPersistentCookie('ptn_time_emp');
+    if (cachedEmp) {
+      try { localStorage.setItem('ptn_time_emp', cachedEmp); } catch (e) {}
+    }
+  }
   if (cachedEmp) {
     currentEmployee = JSON.parse(cachedEmp);
   }
@@ -286,11 +400,17 @@ try {
 } catch(e) {}
 
 function getOrCreateDeviceId() {
-  let id = localStorage.getItem('ptn_device_id');
+  let id = null;
+  try { id = localStorage.getItem('ptn_device_id'); } catch (e) {}
+  if (!id) {
+    id = getPersistentCookie('ptn_device_id');
+  }
   if (!id) {
     id = 'dev-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now().toString(36);
-    localStorage.setItem('ptn_device_id', id);
   }
+  try { localStorage.setItem('ptn_device_id', id); } catch (e) {}
+  setPersistentCookie('ptn_device_id', id, 365);
+  idbPersistSet('ptn_device_id', id);
   return id;
 }
 
@@ -346,9 +466,7 @@ async function loadInitialData() {
         const freshEmp = employeeList.find(e => e.empId === currentEmployee.empId);
         if (freshEmp) {
           currentEmployee = { ...currentEmployee, ...freshEmp };
-          try {
-            localStorage.setItem('ptn_time_emp', JSON.stringify(currentEmployee));
-          } catch(e) {}
+          savePersistentSession(currentEmployee);
         }
       }
 

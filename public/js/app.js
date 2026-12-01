@@ -173,4 +173,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (leaveStart) { leaveStart.value = today; updateLeaveStartDateThaiHint(); }
   if (leaveEnd) { leaveEnd.value = today; updateLeaveEndDateThaiHint(); }
   if (otDate) { otDate.value = today; updateOtDateThaiHint(); }
+
+  // Warn if opened inside LINE In-App Browser (LINE clears localStorage separately from Chrome/Safari)
+  if (/Line\//i.test(navigator.userAgent) && !sessionStorage.getItem('ptn_line_warn_dismissed')) {
+    sessionStorage.setItem('ptn_line_warn_dismissed', '1');
+    const banner = document.createElement('div');
+    banner.id = 'lineBrowserWarnBanner';
+    banner.className = 'fixed top-2 inset-x-3 z-50 bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl p-3 shadow-xl flex items-start justify-between gap-2.5 text-xs';
+    banner.innerHTML =
+      '<div class="flex items-start gap-2">' +
+        '<span class="text-base leading-none mt-0.5">⚠️</span>' +
+        '<div><strong>กำลังเปิดผ่านแอป LINE:</strong> แนะนำให้แตะปุ่ม <strong>⋮ / แชร์</strong> แล้วเลือก <strong>"เปิดด้วยเบราว์เซอร์เริ่มต้น (Chrome / Safari)"</strong> หรือเพิ่มลงหน้าจอโฮม เพื่อไม่ให้ข้อมูลล็อกอินหลุดครับ</div>' +
+      '</div>' +
+      '<button type="button" onclick="this.parentElement.remove()" class="text-amber-700 font-black px-1.5 py-0.5 text-sm leading-none">&times;</button>';
+    document.body.appendChild(banner);
+  }
 });

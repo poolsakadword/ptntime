@@ -53,7 +53,7 @@ async function submitSupervisorPasswordUnlock() {
     if (data.success) {
       isDeviceLocked = false;
       currentEmployee = null;
-      localStorage.removeItem('ptn_time_emp');
+      if (typeof clearPersistentSession === 'function') clearPersistentSession(); else localStorage.removeItem('ptn_time_emp');
       updateHeaderEmployeeView();
       closeDeviceUnlockModal();
       await Swal.fire({
@@ -94,7 +94,7 @@ async function submitScanMasterQrUnlock(token) {
     if (data.success) {
       isDeviceLocked = false;
       currentEmployee = null;
-      localStorage.removeItem('ptn_time_emp');
+      if (typeof clearPersistentSession === 'function') clearPersistentSession(); else localStorage.removeItem('ptn_time_emp');
       updateHeaderEmployeeView();
       await Swal.fire({
         icon: 'success',
