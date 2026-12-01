@@ -1217,7 +1217,7 @@ async function saveFunnySelfieSetting(isEnabled) {
         toast: true,
         position: 'top-end',
         icon: 'success',
-        title: isEnabled ? 'เปิดโหมดหน้าตลกเซอร์ไพรส์แล้ว 🤪' : 'ปิดโหมดหน้าตลกเซอร์ไพรส์แล้ว',
+        title: isEnabled ? 'เปิดโหมดทายหน้าเหมือนดาราแล้ว 🌟' : 'ปิดโหมดทายหน้าเหมือนดาราแล้ว',
         timer: 1800,
         showConfirmButton: false
       });
