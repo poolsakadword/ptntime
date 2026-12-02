@@ -504,4 +504,29 @@ input, select, textarea {
   }
 }
 
+/* ==========================================================================
+   DAILY TAROT CARD STYLES
+   ========================================================================== */
+.tarot-card-back {
+  background: radial-gradient(circle at 50% 35%, #4c1d95 0%, #2e1065 60%, #1e1b4b 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 10px 20px -5px rgba(46, 16, 101, 0.5), inset 0 0 0 4px rgba(251, 191, 36, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.tarot-card-back:hover {
+  transform: translateY(-6px) scale(1.03);
+  box-shadow: 0 16px 26px -6px rgba(245, 158, 11, 0.45), inset 0 0 0 4px rgba(251, 191, 36, 0.45);
+}
+.tarot-card-face {
+  background: linear-gradient(165deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+  border: 2.5px solid #d97706;
+  box-shadow: 0 12px 28px -6px rgba(180, 83, 9, 0.35), inset 0 0 0 4px rgba(255, 255, 255, 0.75);
+  animation: tarotFlipIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes tarotFlipIn {
+  0% { transform: perspective(700px) rotateY(90deg) scale(0.88); opacity: 0.3; }
+  60% { transform: perspective(700px) rotateY(-8deg) scale(1.02); opacity: 1; }
+  100% { transform: perspective(700px) rotateY(0deg) scale(1); opacity: 1; }
+}
+
 
