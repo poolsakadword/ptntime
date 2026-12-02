@@ -1218,7 +1218,7 @@ async function saveDailyFortuneSetting(isEnabled) {
         toast: true,
         position: 'top-end',
         icon: 'success',
-        title: isEnabled ? 'เปิดฟีเจอร์เปิดดวง & เลขมงคลแล้ว 🔮' : 'ปิดฟีเจอร์เปิดดวง & เลขมงคลแล้ว',
+        title: isEnabled ? 'เปิดฟีเจอร์ไพ่ทาโร่ & เลขมงคลแล้ว 🔮' : 'ปิดฟีเจอร์ไพ่ทาโร่ & เลขมงคลแล้ว',
         timer: 1800,
         showConfirmButton: false
       });
