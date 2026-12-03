@@ -174,6 +174,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (leaveEnd) { leaveEnd.value = today; updateLeaveEndDateThaiHint(); }
   if (otDate) { otDate.value = today; updateOtDateThaiHint(); }
 
+  if (typeof syncDailyFortuneEntryCard === 'function') {
+    syncDailyFortuneEntryCard();
+  }
+
   // Warn if opened inside LINE In-App Browser (LINE clears localStorage separately from Chrome/Safari)
   if (/Line\//i.test(navigator.userAgent) && !sessionStorage.getItem('ptn_line_warn_dismissed')) {
     sessionStorage.setItem('ptn_line_warn_dismissed', '1');
