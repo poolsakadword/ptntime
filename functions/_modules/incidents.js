@@ -131,6 +131,7 @@ export const incidentHandlers = {
   getEmployeeIncidentBreakdown: async (db, params, context) => {
     const empId = params.empId ? String(params.empId).trim() : '';
     const period = params.period ? String(params.period).trim() : '';
+    const group = String(params.group || 'ALL').toUpperCase();
     if (!empId) return { success: false, message: 'ระบุ empId' };
 
     let sql = `
@@ -138,12 +139,17 @@ export const incidentHandlers = {
       FROM incident_deduction_schedules s
       JOIN incident_deductions i ON s.incident_id = i.id
       LEFT JOIN branches b ON i.branch_id = b.branch_id
-      WHERE s.emp_id = ? AND s.status = 'SCHEDULED'
+      WHERE s.emp_id = ? AND s.status = 'SCHEDULED' AND i.status = 'APPROVED'
     `;
     const binds = [empId];
     if (period) {
       sql += ' AND s.target_period = ?';
       binds.push(period);
+    }
+    if (group === 'ADVANCE') {
+      sql += " AND UPPER(i.category) = 'SALARY_ADVANCE'";
+    } else if (group === 'OTHER') {
+      sql += " AND UPPER(i.category) != 'SALARY_ADVANCE'";
     }
     sql += ' ORDER BY i.incident_date ASC';
 
@@ -157,6 +163,97 @@ export const incidentHandlers = {
       period,
       totalAmount,
       items
+    };
+  },
+
+  getMyActiveIncidentDeductions: async (db, params) => {
+    const empId = params.empId ? String(params.empId).trim() : '';
+    if (!empId) return { success: false, message: 'ระบุ empId' };
+
+    const closedRows = (await db.prepare("SELECT key, value FROM settings WHERE key LIKE 'Period_Status_%'").all().catch(() => ({ results: [] }))).results || [];
+    const closedPeriodSet = new Set(
+      closedRows.filter(r => String(r.value || '').startsWith('CLOSED')).map(r => String(r.key).slice('Period_Status_'.length))
+    );
+
+    const rowsRes = await db.prepare(`
+      SELECT s.id AS sched_id, s.incident_id, s.target_period, s.installment_no, s.total_installments,
+             s.amount, s.status AS sched_status,
+             i.incident_code, i.incident_date, i.branch_id, i.category, i.title, i.description, i.evidence_photo_url,
+             b.branch_name
+      FROM incident_deduction_schedules s
+      JOIN incident_deductions i ON s.incident_id = i.id
+      LEFT JOIN branches b ON i.branch_id = b.branch_id
+      WHERE s.emp_id = ? AND i.status = 'APPROVED' AND s.status != 'CANCELLED'
+      ORDER BY i.incident_date DESC, i.id DESC, s.installment_no ASC
+    `).bind(empId).all().catch(() => ({ results: [] }));
+
+    const rows = rowsRes.results || [];
+    const groupMap = new Map();
+
+    for (const r of rows) {
+      const incId = r.incident_id;
+      if (!groupMap.has(incId)) {
+        groupMap.set(incId, {
+          incident_id: incId,
+          incident_code: r.incident_code || '#' + incId,
+          incident_date: r.incident_date || '',
+          branch_name: r.branch_name || r.branch_id || '',
+          category: r.category || 'OTHER',
+          title: r.title || '',
+          description: r.description || '',
+          evidence_photo_url: r.evidence_photo_url || '',
+          empTotalAmount: 0,
+          empDeductedAmount: 0,
+          empRemainingAmount: 0,
+          totalInstallments: Number(r.total_installments) || 1,
+          deductedInstallments: 0,
+          schedules: []
+        });
+      }
+
+      const grp = groupMap.get(incId);
+      const amt = Number(r.amount) || 0;
+      const isDeducted = r.sched_status === 'DEDUCTED' || (r.sched_status === 'SCHEDULED' && closedPeriodSet.has(r.target_period));
+
+      grp.empTotalAmount += amt;
+      if (isDeducted) {
+        grp.empDeductedAmount += amt;
+        grp.deductedInstallments++;
+      } else {
+        grp.empRemainingAmount += amt;
+      }
+
+      grp.schedules.push({
+        target_period: r.target_period || '',
+        installment_no: Number(r.installment_no) || 1,
+        total_installments: Number(r.total_installments) || 1,
+        amount: Math.round(amt * 100) / 100,
+        is_deducted: isDeducted
+      });
+    }
+
+    const activeItems = [];
+    let totalRemainingAmount = 0;
+
+    for (const grp of groupMap.values()) {
+      grp.empTotalAmount = Math.round(grp.empTotalAmount * 100) / 100;
+      grp.empDeductedAmount = Math.round(grp.empDeductedAmount * 100) / 100;
+      grp.empRemainingAmount = Math.round(grp.empRemainingAmount * 100) / 100;
+      grp.totalInstallments = Math.max(grp.totalInstallments, grp.schedules.length);
+
+      const allDeducted = grp.schedules.length === 0 || grp.schedules.every(s => s.is_deducted) || grp.empRemainingAmount <= 0;
+      if (!allDeducted) {
+        totalRemainingAmount += grp.empRemainingAmount;
+        activeItems.push(grp);
+      }
+    }
+
+    return {
+      success: true,
+      empId,
+      activeCount: activeItems.length,
+      totalRemainingAmount: Math.round(totalRemainingAmount * 100) / 100,
+      items: activeItems
     };
   }
 };

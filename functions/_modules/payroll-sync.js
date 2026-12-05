@@ -380,13 +380,15 @@ export const payrollSyncHandlers = {
       };
 
       const incidentItems = await db.prepare(`
-        SELECT s.amount, s.installment_no, s.total_installments, i.category, i.title, i.incident_date, i.incident_code, i.description
+        SELECT s.amount, s.installment_no, s.total_installments, i.category, i.title, i.incident_date, i.incident_code, i.description, i.evidence_photo_url
         FROM incident_deduction_schedules s
         JOIN incident_deductions i ON s.incident_id = i.id
-        WHERE s.emp_id = ? AND s.target_period = ? AND s.status = 'SCHEDULED'
+        WHERE s.emp_id = ? AND s.target_period = ? AND s.status = 'SCHEDULED' AND i.status = 'APPROVED'
         ORDER BY i.incident_date ASC
       `).bind(empId, targetCalc.period).all().catch(() => ({ results: [] }));
-      payslipData.incidentDeductions = incidentItems.results || [];
+      const allIncidentRows = incidentItems.results || [];
+      payslipData.advanceIncidentDeductions = allIncidentRows.filter(it => String(it.category || '').toUpperCase() === 'SALARY_ADVANCE');
+      payslipData.incidentDeductions = allIncidentRows.filter(it => String(it.category || '').toUpperCase() !== 'SALARY_ADVANCE');
 
       return {
         success: true,

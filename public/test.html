@@ -590,6 +590,9 @@
 
         <!-- Sub Tab 4: Requests Status List -->
         <div id="subTabStatusContent" class="space-y-3 hidden">
+          <!-- Active Approved Installment / Damage Deductions (Hidden if none remaining) -->
+          <div id="myActiveIncidentsSection" class="hidden space-y-2"></div>
+
           <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs">
             <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <span>📅</span> คัดกรองตามงวด:
@@ -754,8 +757,11 @@
                   <span>ภาษีหัก ณ ที่จ่าย</span>
                   <span class="font-mono font-bold text-rose-600" id="slipTaxDisplay">0.00</span>
                 </div>
-                <div class="py-1.5 flex justify-between">
-                  <span>หักเงินเบิกล่วงหน้า (Advance)</span>
+                <div class="py-1.5 flex justify-between items-center">
+                  <div class="flex items-center gap-1.5">
+                    <span>หักเงินเบิกล่วงหน้า (Advance)</span>
+                    <button type="button" id="btnViewSlipAdvanceBreakdown" onclick="openPayslipIncidentBreakdownModal('ADVANCE')" class="hidden text-[10px] text-emerald-800 font-bold bg-emerald-100 hover:bg-emerald-200 px-2 py-0.5 rounded-full transition">🔍 ดูแจกแจง</button>
+                  </div>
                   <span class="font-mono font-bold text-rose-600" id="slipAdvanceDisplay">0.00</span>
                 </div>
                 <div class="py-1.5 flex justify-between">
@@ -769,7 +775,7 @@
                 <div class="py-1.5 flex justify-between items-center" id="slipOtherDedRow">
                   <div class="flex items-center gap-1.5">
                     <span>หักอื่นๆ</span>
-                    <button type="button" id="btnViewSlipIncidentBreakdown" onclick="openPayslipIncidentBreakdownModal()" class="hidden text-[10px] text-amber-800 font-bold bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-full transition">🔍 ดูแจกแจง</button>
+                    <button type="button" id="btnViewSlipIncidentBreakdown" onclick="openPayslipIncidentBreakdownModal('OTHER')" class="hidden text-[10px] text-amber-800 font-bold bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-full transition">🔍 ดูแจกแจง</button>
                   </div>
                   <span class="font-mono font-bold text-rose-600" id="slipOtherDisplay">0.00</span>
                 </div>
@@ -1850,7 +1856,7 @@
           <div class="flex items-center gap-2">
             <span class="text-2xl">📋</span>
             <div>
-              <h3 class="font-black text-slate-800 text-sm">แจกแจงรายการหักเงินค่าเสียหาย</h3>
+              <h3 class="font-black text-slate-800 text-sm" id="incBreakdownTitle">แจกแจงรายการหักเงิน</h3>
               <p class="text-[11px] text-slate-500" id="incBreakdownSubtitle">งวดประจำเดือน</p>
             </div>
           </div>
@@ -1960,13 +1966,13 @@
   </div>
 
   <!-- Main JavaScript Modules (PTN Time v12.20) -->
-  <script src="js/modules/core.js?v=12.20"></script>
+  <script src="js/modules/core.js?v=12.21"></script>
   <script src="js/modules/auth-employee.js?v=12.14"></script>
   <script src="js/modules/geo-camera.js?v=12.13"></script>
   <script src="js/modules/attendance.js?v=12.16"></script>
-  <script src="js/modules/requests.js?v=12.03"></script>
+  <script src="js/modules/requests.js?v=12.04"></script>
   <script src="js/modules/device-lock.js?v=12.14"></script>
-  <script src="js/modules/payslips-timecard.js?v=12.03"></script>
+  <script src="js/modules/payslips-timecard.js?v=12.04"></script>
   <script src="js/modules/supervisor.js?v=12.20"></script>
   <script src="js/app.js?v=12.15"></script>
   <script src="js/test-tarot.js?v=12.20"></script>

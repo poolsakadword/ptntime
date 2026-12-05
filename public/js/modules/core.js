@@ -13,6 +13,51 @@
 
 const API_URL = '/api';
 
+const PTN_INCIDENT_CATEGORY_LABELS = {
+  SALARY_ADVANCE: '💳 เบิกเงินเดือนล่วงหน้า',
+  STAFF_LOAN: '🏦 เงินกู้ยืมพนักงาน',
+  CASH_SHORT: '💵 เงินสดขาด',
+  GOODS_DAMAGE: '📦 สินค้าเสียหาย',
+  STOCK_LOSS: '🔍 สต็อกหาย',
+  PROPERTY_DAMAGE: '🏢 ทรัพย์สินร้าน',
+  OTHER: '📝 อื่นๆ'
+};
+
+function getIncidentCategoryLabel(cat) {
+  var key = String(cat || 'OTHER').toUpperCase();
+  return PTN_INCIDENT_CATEGORY_LABELS[key] || cat || '📝 อื่นๆ';
+}
+
+function escIncidentHtml(val) {
+  if (typeof escapeHtml === 'function') return escapeHtml(val);
+  return String(val === null || val === undefined ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showIncidentEvidencePhotoModal(url) {
+  if (!url) return;
+  if (typeof Swal !== 'undefined') {
+    Swal.fire({
+      title: '📷 รูปถ่ายหลักฐาน',
+      html: `
+        <div class="mt-2 max-h-[65vh] overflow-auto bg-slate-50 rounded-2xl p-2 border border-slate-200">
+          <img src="${escIncidentHtml(url)}" class="max-w-full max-h-[60vh] mx-auto rounded-xl object-contain" alt="Evidence" />
+        </div>
+      `,
+      width: 'auto',
+      showCloseButton: true,
+      confirmButtonText: 'ปิดหน้าต่าง',
+      confirmButtonColor: '#0284c7'
+    });
+  } else {
+    window.open(url, '_blank');
+  }
+}
+
 /**
  * Generic API Client for PTN Time (with retry capability for transient network/server issues)
  */

@@ -893,10 +893,131 @@ async function submitOtRequest() {
   }
 }
 
+async function loadMyActiveIncidents(empId) {
+  const sectionEl = document.getElementById('myActiveIncidentsSection');
+  if (!sectionEl) return;
+  if (!empId) {
+    sectionEl.classList.add('hidden');
+    sectionEl.innerHTML = '';
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_URL}?action=getMyActiveIncidentDeductions&empId=${encodeURIComponent(empId)}`);
+    const data = await res.json();
+    const items = (data && data.success && Array.isArray(data.items)) ? data.items : [];
+
+    if (items.length === 0) {
+      window.myActiveIncidentPhotosCache = [];
+      sectionEl.classList.add('hidden');
+      sectionEl.innerHTML = '';
+      return;
+    }
+
+    window.myActiveIncidentPhotosCache = items.map(it => it.evidence_photo_url || '');
+    const totalRem = Number(data.totalRemainingAmount) || 0;
+    const escFn = (typeof escIncidentHtml === 'function') ? escIncidentHtml : (v => String(v || ''));
+    const catFn = (typeof getIncidentCategoryLabel === 'function') ? getIncidentCategoryLabel : (c => c || 'อื่นๆ');
+
+    const cardsHtml = items.map((it, idx) => {
+      const catText = catFn(it.category);
+      const totalAmt = Number(it.empTotalAmount) || 0;
+      const dedAmt = Number(it.empDeductedAmount) || 0;
+      const remAmt = Number(it.empRemainingAmount) || 0;
+      const totalInst = Number(it.totalInstallments) || 1;
+      const dedInst = Number(it.deductedInstallments) || 0;
+      const pct = totalInst > 0 ? Math.round((dedInst / totalInst) * 100) : 0;
+
+      const schedBadges = (Array.isArray(it.schedules) ? it.schedules : []).map(s => {
+        const badgeCls = s.is_deducted
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-amber-50 text-amber-800 border-amber-200';
+        const statusIcon = s.is_deducted ? '✅ หักแล้ว' : '⏳ รอหัก';
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-bold ${badgeCls}">งวด ${s.installment_no}/${s.total_installments} • ${escFn(s.target_period)} (฿${(Number(s.amount) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}) ${statusIcon}</span>`;
+      }).join('');
+
+      return `
+        <div class="bg-white p-3.5 rounded-2xl border border-amber-200 shadow-xs space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-[11px] font-extrabold text-slate-700">${escFn(it.incident_code)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escFn(catText)}</span>
+              </div>
+              <div class="font-extrabold text-slate-900 text-xs mt-1">${escFn(it.title)}</div>
+              <div class="text-[10.5px] text-slate-500 mt-0.5">📅 ${escFn(it.incident_date || '-')} ${it.branch_name ? '• ' + escFn(it.branch_name) : ''}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-slate-500 font-semibold">ค้างหักคงเหลือ</div>
+              <div class="font-mono font-black text-rose-600 text-sm">฿${remAmt.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+              <div class="text-[10px] text-slate-400 font-mono">จาก ฿${totalAmt.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10.5px] font-bold">
+              <span class="text-sky-700">ความคืบหน้า: หักแล้ว ${dedInst}/${totalInst} งวด</span>
+              <span class="text-emerald-700">หักแล้ว ฿${dedAmt.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-sky-600 rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          ${schedBadges ? `<div class="flex flex-wrap gap-1 pt-0.5">${schedBadges}</div>` : ''}
+          ${it.description ? `<div class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">${escFn(it.description)}</div>` : ''}
+          ${it.evidence_photo_url ? `
+            <div class="pt-1.5 border-t border-slate-100 flex items-center gap-2">
+              <img src="${escFn(it.evidence_photo_url)}" onclick="openMyActiveIncidentPhotoLightbox(${idx})" class="w-10 h-10 object-cover rounded-lg border border-slate-300 cursor-pointer shrink-0" alt="Evidence" />
+              <button type="button" onclick="openMyActiveIncidentPhotoLightbox(${idx})" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg text-[11px] font-bold flex items-center gap-1 transition active:scale-95">
+                <span>📷</span> ดูรูปภาพหลักฐาน
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    sectionEl.innerHTML = `
+      <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📋</span>
+            <div>
+              <div class="text-xs font-black text-amber-950">รายการหัก &amp; ผ่อนชำระค้างหักของฉัน</div>
+              <div class="text-[10.5px] text-amber-800">แสดงเฉพาะรายการที่อนุมัติแล้วและยังหักไม่ครบ (${items.length} รายการ)</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] text-amber-800 font-bold">ค้างหักรวม</div>
+            <div class="font-mono font-black text-rose-700 text-sm">฿${totalRem.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+          </div>
+        </div>
+        <div class="space-y-2">${cardsHtml}</div>
+      </div>
+    `;
+    sectionEl.classList.remove('hidden');
+  } catch (err) {
+    console.warn('loadMyActiveIncidents error:', err);
+  }
+}
+
+function openMyActiveIncidentPhotoLightbox(idx) {
+  const url = window.myActiveIncidentPhotosCache?.[idx];
+  if (!url) return;
+  if (typeof showIncidentEvidencePhotoModal === 'function') {
+    showIncidentEvidencePhotoModal(url);
+  } else if (typeof window.open === 'function') {
+    window.open(url, '_blank');
+  }
+}
+
 async function loadMyRequests() {
   if (!currentEmployee) return;
   const container = document.getElementById('myRequestsList');
   if (container) container.innerHTML = '<div class="text-center py-4 text-slate-400">กำลังโหลดรายการคำขอ...</div>';
+
+  loadMyActiveIncidents(currentEmployee.empId);
 
   const picker = document.getElementById('statusMonthPicker');
   const today = new Date().toISOString().substring(0, 10);

@@ -262,7 +262,17 @@ function renderPayslipVoucher(slip, companyInfo) {
   const otherDedEl = document.getElementById('slipOtherDisplay');
   if (otherDedEl) otherDedEl.textContent = fmt(slip.otherDeduct);
 
-  // Toggle Breakdown Button for Incident & Damage Deductions
+  // Toggle Breakdown Buttons for Incident & Damage Deductions (Advance vs Other)
+  const btnAdvBreakdown = document.getElementById('btnViewSlipAdvanceBreakdown');
+  window.currentSlipAdvanceIncidentDeductions = slip.advanceIncidentDeductions || [];
+  if (btnAdvBreakdown) {
+    if (window.currentSlipAdvanceIncidentDeductions.length > 0) {
+      btnAdvBreakdown.classList.remove('hidden');
+    } else {
+      btnAdvBreakdown.classList.add('hidden');
+    }
+  }
+
   const btnIncBreakdown = document.getElementById('btnViewSlipIncidentBreakdown');
   window.currentSlipIncidentDeductions = slip.incidentDeductions || [];
   window.currentSlipPeriod = slip.period || '';
@@ -1554,7 +1564,9 @@ function printPayslipDocument() {
 // ==============================================================================
 // INCIDENT & DAMAGE DEDUCTIONS BREAKDOWN MODAL IN PAYSLIP
 // ==============================================================================
-async function openPayslipIncidentBreakdownModal() {
+async function openPayslipIncidentBreakdownModal(mode) {
+  mode = (mode === 'ADVANCE') ? 'ADVANCE' : 'OTHER';
+  const titleEl = document.getElementById('incBreakdownTitle');
   const subtitleEl = document.getElementById('incBreakdownSubtitle');
   const contentEl = document.getElementById('incBreakdownContent');
   const totalSumEl = document.getElementById('incBreakdownTotalSum');
@@ -1562,6 +1574,11 @@ async function openPayslipIncidentBreakdownModal() {
   const period = window.currentSlipPeriod || (typeof currentPayslipData !== 'undefined' ? currentPayslipData?.period : '') || '';
   const empId = currentEmployee?.empId;
 
+  if (titleEl) {
+    titleEl.textContent = mode === 'ADVANCE'
+      ? 'แจกแจงรายการหักเบิกเงินล่วงหน้า'
+      : 'แจกแจงรายการหักอื่นๆ / ค่าเสียหาย';
+  }
   if (subtitleEl) subtitleEl.textContent = `งวดประจำ: ${period || 'ปัจจุบัน'} • พนักงาน: [${empId}] ${currentEmployee?.name || ''}`;
 
   if (contentEl) {
@@ -1575,12 +1592,14 @@ async function openPayslipIncidentBreakdownModal() {
   }
 
   try {
-    let items = window.currentSlipIncidentDeductions || [];
+    let items = mode === 'ADVANCE'
+      ? (window.currentSlipAdvanceIncidentDeductions || [])
+      : (window.currentSlipIncidentDeductions || []).filter(it => String(it.category || '').toUpperCase() !== 'SALARY_ADVANCE');
     let totalAmt = 0;
 
     // If not preloaded, fetch dynamically
     if (items.length === 0 && empId) {
-      const res = await fetch(`${API_URL}?action=getEmployeeIncidentBreakdown&empId=${empId}&period=${encodeURIComponent(period)}`);
+      const res = await fetch(`${API_URL}?action=getEmployeeIncidentBreakdown&empId=${empId}&period=${encodeURIComponent(period)}&group=${mode}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.items)) {
         items = data.items;
@@ -1595,39 +1614,34 @@ async function openPayslipIncidentBreakdownModal() {
     }
 
     if (items.length > 0 && contentEl) {
-      const categoryMap = {
-        CASH_SHORT: '💵 เงินสดขาด',
-        GOODS_DAMAGE: '📦 สินค้าเสียหาย',
-        STOCK_LOSS: '🔍 สต็อกหาย',
-        PROPERTY_DAMAGE: '🏢 ทรัพย์สินร้าน',
-        OTHER: '📝 อื่นๆ'
-      };
+      const escFn = (typeof escIncidentHtml === 'function') ? escIncidentHtml : (v => String(v || ''));
+      const catFn = (typeof getIncidentCategoryLabel === 'function') ? getIncidentCategoryLabel : (c => c || 'อื่นๆ');
 
       window.slipIncidentPhotosCache = items.map(it => it.evidence_photo_url || '');
 
       contentEl.innerHTML = items.map((it, idx) => {
-        const catText = categoryMap[it.category] || it.category || 'อื่นๆ';
+        const catText = catFn(it.category);
         const instText = it.total_installments > 1 ? `งวดที่ ${it.installment_no}/${it.total_installments}` : 'หักงวดเดียว';
 
         return `
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-mono font-bold text-xs text-slate-800">${it.incident_code || '#' + (it.incident_id || (idx + 1))}</span>
+              <span class="font-mono font-bold text-xs text-slate-800">${escFn(it.incident_code || '#' + (it.incident_id || (idx + 1)))}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">${instText}</span>
             </div>
-            <div class="font-bold text-slate-900 text-xs">${it.title || 'ค่าชดใช้ความเสียหาย'}</div>
+            <div class="font-bold text-slate-900 text-xs">${escFn(it.title || 'รายการหักเงิน')}</div>
             <div class="flex items-center justify-between text-[11px] text-slate-500">
-              <span>📅 ${it.incident_date || '-'} • ${catText}</span>
+              <span>📅 ${escFn(it.incident_date || '-')} • ${escFn(catText)}</span>
               <span class="font-mono font-bold text-rose-600 text-sm">฿${(Number(it.amount) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
             ${it.description ? `
               <div class="text-[11px] text-slate-600 bg-white p-2 rounded-xl border border-slate-200">
-                ${it.description}
+                ${escFn(it.description)}
               </div>
             ` : ''}
             ${it.evidence_photo_url ? `
               <div class="pt-2 border-t border-slate-200 flex items-center gap-2.5">
-                <img src="${it.evidence_photo_url}" onclick="openSlipIncidentPhotoLightbox(${idx})" class="w-12 h-12 object-cover rounded-xl border border-slate-300 cursor-pointer shrink-0" alt="Evidence" />
+                <img src="${escFn(it.evidence_photo_url)}" onclick="openSlipIncidentPhotoLightbox(${idx})" class="w-12 h-12 object-cover rounded-xl border border-slate-300 cursor-pointer shrink-0" alt="Evidence" />
                 <button type="button" onclick="openSlipIncidentPhotoLightbox(${idx})" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95">
                   <span>📷</span> ดูรูปถ่ายหลักฐานขนาดใหญ่
                 </button>
@@ -1637,13 +1651,20 @@ async function openPayslipIncidentBreakdownModal() {
         `;
       }).join('');
     } else if (contentEl) {
-      contentEl.innerHTML = `
-        <div class="text-center py-6 text-slate-400 space-y-1">
-          <div>ℹ️</div>
-          <div class="text-xs">ไม่พบรายการหักความเสียหายเฉพาะในงวดนี้</div>
-          <div class="text-[11px] text-slate-400">(ยอดหักอื่นๆ อาจมาจากการปรับปรุงยอดประจำงวดของฝ่ายบุคคล)</div>
-        </div>
-      `;
+      contentEl.innerHTML = mode === 'ADVANCE'
+        ? `
+          <div class="text-center py-6 text-slate-400 space-y-1">
+            <div>ℹ️</div>
+            <div class="text-xs">ไม่พบรายการเบิกเงินล่วงหน้าจากศูนย์ค่าเสียหายในงวดนี้</div>
+          </div>
+        `
+        : `
+          <div class="text-center py-6 text-slate-400 space-y-1">
+            <div>ℹ️</div>
+            <div class="text-xs">ไม่พบรายการหักความเสียหายเฉพาะในงวดนี้</div>
+            <div class="text-[11px] text-slate-400">(ยอดหักอื่นๆ อาจมาจากการปรับปรุงยอดประจำงวดของฝ่ายบุคคล)</div>
+          </div>
+        `;
     }
   } catch (err) {
     console.error('Error fetching incident breakdown:', err);
@@ -1656,15 +1677,12 @@ async function openPayslipIncidentBreakdownModal() {
 function openSlipIncidentPhotoLightbox(idx) {
   const url = window.slipIncidentPhotosCache?.[idx];
   if (!url) return;
-
-  if (typeof Swal !== 'undefined') {
+  if (typeof showIncidentEvidencePhotoModal === 'function') {
+    showIncidentEvidencePhotoModal(url);
+  } else if (typeof Swal !== 'undefined') {
     Swal.fire({
       title: '📷 รูปถ่ายหลักฐานความเสียหาย',
-      html: `
-        <div class="mt-2 max-h-[65vh] overflow-auto bg-slate-50 rounded-2xl p-2 border border-slate-200">
-          <img src="${url}" class="max-w-full max-h-[60vh] mx-auto rounded-xl object-contain" alt="Evidence" />
-        </div>
-      `,
+      html: `<div class="mt-2 max-h-[65vh] overflow-auto bg-slate-50 rounded-2xl p-2 border border-slate-200"><img src="${url}" class="max-w-full max-h-[60vh] mx-auto rounded-xl object-contain" alt="Evidence" /></div>`,
       width: 'auto',
       showCloseButton: true,
       confirmButtonText: 'ปิดหน้าต่าง',
