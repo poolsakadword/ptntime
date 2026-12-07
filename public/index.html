@@ -760,6 +760,10 @@
                   <span>หักลากิจ / ขาดงาน</span>
                   <span class="font-mono font-bold text-rose-600" id="slipLeaveDedDisplay">0.00</span>
                 </div>
+                <div class="py-1.5 flex justify-between">
+                  <span>หักลาป่วย</span>
+                  <span class="font-mono font-bold text-rose-600" id="slipSickDedDisplay">0.00</span>
+                </div>
                 <div class="py-1.5 flex justify-between items-center" id="slipOtherDedRow">
                   <div class="flex items-center gap-1.5">
                     <span>หักอื่นๆ</span>
@@ -894,6 +898,10 @@
                           <td>หักลากิจ / ขาดงาน</td>
                           <td class="val" id="prnLeaveDed">0.00</td>
                         </tr>
+                        <tr>
+                          <td>หักลาป่วย</td>
+                          <td class="val" id="prnSickDed">0.00</td>
+                        </tr>
                         <tr id="prnOtherDedRow">
                           <td>หักอื่นๆ</td>
                           <td class="val" id="prnOtherDed">0.00</td>
@@ -934,7 +942,7 @@
 
               <!-- Mini Attendance Stats Row -->
               <div class="print-stats-bar">
-                <span>สถิติประจำงวด: ขาดงาน <strong id="prnStatAbsent">0</strong> วัน | ลากิจ <strong id="prnStatLeave">0</strong> วัน | ลาป่วย <strong id="prnStatSick">0</strong> วัน</span>
+                <span>สถิติประจำงวด: ขาดงาน <strong id="prnStatAbsent">0</strong> วัน | ลากิจ <strong id="prnStatLeave">0</strong> วัน | ลาป่วย <strong id="prnStatSick">0</strong> วัน<span id="prnStatSickNoCert"></span></span>
                 <span class="print-timestamp" id="prnPrintTimestamp">เอกสารสร้างจากระบบคอมพิวเตอร์ PTN Time</span>
               </div>
 
@@ -1960,7 +1968,7 @@
   <script src="js/modules/attendance.js?v=12.16"></script>
   <script src="js/modules/requests.js?v=12.04"></script>
   <script src="js/modules/device-lock.js?v=12.14"></script>
-  <script src="js/modules/payslips-timecard.js?v=12.04"></script>
+  <script src="js/modules/payslips-timecard.js?v=12.05"></script>
   <script src="js/modules/supervisor.js?v=12.20"></script>
   <script src="js/app.js?v=12.15"></script>
 </body>

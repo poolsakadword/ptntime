@@ -4,6 +4,71 @@
 import { normalizeDateToIso } from './db.js';
 import { getDynamicQrToken } from './security.js';
 
+const THAI_MONTHS_LIST = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+];
+
+function parsePeriodYearMonthSimple(periodStr) {
+  const s = String(periodStr || '').trim();
+  const ym = s.match(/^(\d{4})-(\d{1,2})/);
+  if (ym) {
+    let y = parseInt(ym[1], 10);
+    const m = parseInt(ym[2], 10);
+    const yearBE = y < 2400 ? y + 543 : y;
+    const yearCE = y < 2400 ? y : y - 543;
+    return { yearBE, yearCE, month: m };
+  }
+  let month = 0;
+  for (let i = 0; i < THAI_MONTHS_LIST.length; i++) {
+    if (s.includes(THAI_MONTHS_LIST[i])) {
+      month = i + 1;
+      break;
+    }
+  }
+  const yMatch = s.match(/(\d{4})/);
+  let y = yMatch ? parseInt(yMatch[1], 10) : 0;
+  const yearBE = y > 0 && y < 2400 ? y + 543 : y;
+  const yearCE = y > 2400 ? y - 543 : y;
+  return { yearBE, yearCE, month };
+}
+
+function splitLeaveAndSickDeductions({ leaveDeduction, inputRow, absentFactor = 1.5, leaveFactor = 1.0, sickLeaveQuota = 10, priorUsedSick = 0 }) {
+  const leaveDedTotal = Math.max(0, Number(leaveDeduction) || 0);
+  const lateDedRaw = Math.max(0, Number(inputRow && inputRow.late_deduct) || 0);
+  const lateDeduct = Math.min(leaveDedTotal, Math.round(lateDedRaw * 100) / 100);
+  const nonLateDed = Math.max(0, Math.round((leaveDedTotal - lateDeduct) * 100) / 100);
+
+  const absDays = Math.max(0, Number(inputRow && inputRow.absent_days) || 0);
+  const busDays = Math.max(0, Number(inputRow && inputRow.leave_days) || 0);
+  const unpaidNoCertDays = Math.max(0, Number(inputRow && inputRow.unpaid_sick_leave_days) || 0);
+  const certSickDays = Math.max(0, Number(inputRow && inputRow.sick_leave_days) || 0);
+
+  const availQuota = Math.max(0, (Number(sickLeaveQuota) || 10) - (Number(priorUsedSick) || 0));
+  const overQuotaCertDays = Math.max(0, certSickDays - availQuota);
+  const unpaidSickTotalDays = unpaidNoCertDays + overQuotaCertDays;
+
+  const absFactorNum = Number(absentFactor) || 1.5;
+  const leaveFactorNum = Number(leaveFactor) || 1.0;
+  const absLeaveWeight = (absDays * absFactorNum) + (busDays * leaveFactorNum);
+  const sickWeight = unpaidSickTotalDays * leaveFactorNum;
+  const totalWeight = absLeaveWeight + sickWeight;
+
+  let sickLeaveDeduct = 0;
+  let absentLeaveDeduct = nonLateDed;
+  if (nonLateDed > 0 && sickWeight > 0) {
+    if (absLeaveWeight <= 0) {
+      sickLeaveDeduct = nonLateDed;
+      absentLeaveDeduct = 0;
+    } else if (totalWeight > 0) {
+      sickLeaveDeduct = Math.round((nonLateDed * (sickWeight / totalWeight)) * 100) / 100;
+      absentLeaveDeduct = Math.max(0, Math.round((nonLateDed - sickLeaveDeduct) * 100) / 100);
+    }
+  }
+
+  return { lateDeduct, absentLeaveDeduct, sickLeaveDeduct };
+}
+
 export const payrollSyncHandlers = {
   getInitialData: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
@@ -326,6 +391,43 @@ export const payrollSyncHandlers = {
       // Also get monthly_inputs breakdown (days absent, leave, sick, late deduction, etc.)
       const inputRow = await db.prepare('SELECT * FROM monthly_inputs WHERE period = ? AND emp_id = ?').bind(targetCalc.period, empId).first().catch(() => null);
 
+      const policyRows = (await db.prepare("SELECT key, value FROM settings WHERE key IN ('AbsentFactor', 'LeaveFactor', 'SickLeaveQuota')").all().catch(() => ({ results: [] }))).results || [];
+      const getPolNum = (k, def) => {
+        const pr = policyRows.find(x => x.key === k);
+        return (pr && pr.value !== undefined && !isNaN(Number(pr.value))) ? Number(pr.value) : def;
+      };
+      const absentFactor = getPolNum('AbsentFactor', 1.5);
+      const leaveFactor = getPolNum('LeaveFactor', 1.0);
+      const sickLeaveQuota = getPolNum('SickLeaveQuota', 10);
+
+      let priorUsedSick = 0;
+      try {
+        const parsedTarget = parsePeriodYearMonthSimple(targetCalc.period);
+        const empPriorRow = await db.prepare('SELECT COALESCE(prior_sick_days, 0) as prior_sick_days, COALESCE(prior_sick_year, 0) as prior_sick_year FROM employees WHERE emp_id = ?').bind(empId).first().catch(() => null);
+        if (empPriorRow && Number(empPriorRow.prior_sick_year) === parsedTarget.yearCE && Number(empPriorRow.prior_sick_days) > 0) {
+          priorUsedSick += Number(empPriorRow.prior_sick_days);
+        }
+        if (parsedTarget.month > 1) {
+          const prevInputs = (await db.prepare('SELECT period, COALESCE(sick_leave_days, 0) as sick_days FROM monthly_inputs WHERE emp_id = ? AND sick_leave_days > 0').bind(empId).all().catch(() => ({ results: [] }))).results || [];
+          for (const pr of prevInputs) {
+            if (!pr.period || pr.period === targetCalc.period) continue;
+            const rp = parsePeriodYearMonthSimple(pr.period);
+            if (rp.yearBE === parsedTarget.yearBE && rp.month < parsedTarget.month) {
+              priorUsedSick += Number(pr.sick_days) || 0;
+            }
+          }
+        }
+      } catch (e) {}
+
+      const splitDed = splitLeaveAndSickDeductions({
+        leaveDeduction: targetCalc.leave_deduction,
+        inputRow,
+        absentFactor,
+        leaveFactor,
+        sickLeaveQuota,
+        priorUsedSick
+      });
+
       // Mask bank account for privacy (e.g. ***-*-*458-2)
       const rawBankAcc = targetCalc.bank_account || '';
       let maskedBankAcc = '';
@@ -356,14 +458,15 @@ export const payrollSyncHandlers = {
         totalEarnings: (Number(targetCalc.base_salary) || 0) + (Number(targetCalc.ot_pay) || 0) + (Number(targetCalc.allowance) || 0) + (Number(targetCalc.bonus) || 0),
         
         // Deductions
-        leaveDeduct: Number(targetCalc.leave_deduction) || 0,
-        leaveDeduction: Number(targetCalc.leave_deduction) || 0,
+        leaveDeduct: splitDed.absentLeaveDeduct,
+        leaveDeduction: splitDed.absentLeaveDeduct,
+        sickLeaveDeduct: splitDed.sickLeaveDeduct,
         sso: Number(targetCalc.sso) || 0,
         pf: Number(targetCalc.pf) || 0,
         tax: Number(targetCalc.tax) || 0,
         advanceDeduct: Number(targetCalc.advance_deduct) || 0,
         otherDeduct: Number(targetCalc.other_deduct) || 0,
-        lateDeduct: Number(inputRow?.late_deduct) || 0,
+        lateDeduct: splitDed.lateDeduct,
         totalDeductions: (Number(targetCalc.total_deductions) || 0) + (Number(targetCalc.leave_deduction) || 0),
         
         // Net

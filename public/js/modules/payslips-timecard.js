@@ -259,6 +259,9 @@ function renderPayslipVoucher(slip, companyInfo) {
   const leaveDedEl = document.getElementById('slipLeaveDedDisplay');
   if (leaveDedEl) leaveDedEl.textContent = fmt(slip.leaveDeduct !== undefined ? slip.leaveDeduct : slip.leaveDeduction);
 
+  const sickDedEl = document.getElementById('slipSickDedDisplay');
+  if (sickDedEl) sickDedEl.textContent = fmt(slip.sickLeaveDeduct || 0);
+
   const otherDedEl = document.getElementById('slipOtherDisplay');
   if (otherDedEl) otherDedEl.textContent = fmt(slip.otherDeduct);
 
@@ -338,6 +341,7 @@ function renderPayslipVoucher(slip, companyInfo) {
     setText('prnAdvance', fmt(slip.advanceDeduct));
     setText('prnLate', fmt(slip.lateDeduct));
     setText('prnLeaveDed', fmt(slip.leaveDeduct !== undefined ? slip.leaveDeduct : slip.leaveDeduction));
+    setText('prnSickDed', fmt(slip.sickLeaveDeduct || 0));
     setText('prnOtherDed', fmt(slip.otherDeduct));
     setText('prnTotalDeduct', fmt(slip.totalDeductions));
 
@@ -348,7 +352,8 @@ function renderPayslipVoucher(slip, companyInfo) {
     // Mini Stats
     setText('prnStatAbsent', slip.absentDays || 0);
     setText('prnStatLeave', slip.leaveDays || 0);
-    setText('prnStatSick', (slip.sickLeaveDays || 0) + (slip.unpaidSickLeaveDays || 0));
+    setText('prnStatSick', Math.round(((Number(slip.sickLeaveDays) || 0) + (Number(slip.unpaidSickLeaveDays) || 0)) * 100) / 100);
+    setText('prnStatSickNoCert', Number(slip.unpaidSickLeaveDays) > 0 ? ` (ไม่มีใบ ${slip.unpaidSickLeaveDays} วัน)` : '');
     setText('prnPrintTimestamp', `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}`);
   } catch(e) {
     console.error('Error populating official print payslip:', e);
@@ -543,6 +548,7 @@ async function savePayslipAsImage() {
               <tr><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; color:#334155;">หักเงินเบิกล่วงหน้า (Advance)</td><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; text-align:right; font-family:monospace; font-weight:600; color:#0f172a;">${fmt(slip.advanceDeduct)}</td></tr>
               <tr><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; color:#334155;">หักมาสาย / ออกก่อนเวลา</td><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; text-align:right; font-family:monospace; font-weight:600; color:#0f172a;">${fmt(slip.lateDeduct)}</td></tr>
               <tr><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; color:#334155;">หักลากิจ / ขาดงาน</td><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; text-align:right; font-family:monospace; font-weight:600; color:#0f172a;">${fmt(slip.leaveDeduct !== undefined ? slip.leaveDeduct : slip.leaveDeduction)}</td></tr>
+              <tr><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; color:#334155;">หักลาป่วย</td><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; text-align:right; font-family:monospace; font-weight:600; color:#0f172a;">${fmt(slip.sickLeaveDeduct || 0)}</td></tr>
               ${slip.otherDeduct > 0 ? `<tr><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; color:#334155;">หักอื่นๆ</td><td style="padding:4px 8px; font-size:11.5px; border-bottom:1px solid #f1f5f9; text-align:right; font-family:monospace; font-weight:600; color:#0f172a;">${fmt(slip.otherDeduct)}</td></tr>` : ''}
             </table>
           </td>
@@ -578,7 +584,7 @@ async function savePayslipAsImage() {
     </div>
 
     <div style="font-size:10.5px; color:#64748b; border:1px solid #e2e8f0; background:#f8fafc; padding:4px 8px; display:flex; justify-content:space-between; margin-bottom:14px;">
-      <span>สถิติประจำงวด: ขาดงาน <strong>${slip.absentDays || 0}</strong> วัน | ลากิจ <strong>${slip.leaveDays || 0}</strong> วัน | ลาป่วย <strong>${(slip.sickLeaveDays || 0) + (slip.unpaidSickLeaveDays || 0)}</strong> วัน</span>
+      <span>สถิติประจำงวด: ขาดงาน <strong>${slip.absentDays || 0}</strong> วัน | ลากิจ <strong>${slip.leaveDays || 0}</strong> วัน | ลาป่วย <strong>${Math.round(((Number(slip.sickLeaveDays) || 0) + (Number(slip.unpaidSickLeaveDays) || 0)) * 100) / 100}</strong> วัน${Number(slip.unpaidSickLeaveDays) > 0 ? ` (ไม่มีใบ ${slip.unpaidSickLeaveDays} วัน)` : ''}</span>
       <span>${nowStr}</span>
     </div>
 
@@ -1489,6 +1495,7 @@ function printPayslipDocument() {
               <tr><td>หักเงินเบิกล่วงหน้า (Advance)</td><td class="num">${fmt(slip.advanceDeduct)}</td></tr>
               <tr><td>หักมาสาย / ออกก่อนเวลา</td><td class="num">${fmt(slip.lateDeduct)}</td></tr>
               <tr><td>หักลากิจ / ขาดงาน</td><td class="num">${fmt(slip.leaveDeduct !== undefined ? slip.leaveDeduct : slip.leaveDeduction)}</td></tr>
+              <tr><td>หักลาป่วย</td><td class="num">${fmt(slip.sickLeaveDeduct || 0)}</td></tr>
               ${slip.otherDeduct > 0 ? `<tr><td>หักอื่นๆ</td><td class="num">${fmt(slip.otherDeduct)}</td></tr>` : ''}
             </table>
           </td>
@@ -1524,7 +1531,7 @@ function printPayslipDocument() {
     </div>
 
     <div class="stats-bar">
-      <span>สถิติประจำงวด: ขาดงาน <strong>${slip.absentDays || 0}</strong> วัน | ลากิจ <strong>${slip.leaveDays || 0}</strong> วัน | ลาป่วย <strong>${(slip.sickLeaveDays || 0) + (slip.unpaidSickLeaveDays || 0)}</strong> วัน</span>
+      <span>สถิติประจำงวด: ขาดงาน <strong>${slip.absentDays || 0}</strong> วัน | ลากิจ <strong>${slip.leaveDays || 0}</strong> วัน | ลาป่วย <strong>${Math.round(((Number(slip.sickLeaveDays) || 0) + (Number(slip.unpaidSickLeaveDays) || 0)) * 100) / 100}</strong> วัน${Number(slip.unpaidSickLeaveDays) > 0 ? ` (ไม่มีใบ ${slip.unpaidSickLeaveDays} วัน)` : ''}</span>
       <span>${nowStr}</span>
     </div>
 
