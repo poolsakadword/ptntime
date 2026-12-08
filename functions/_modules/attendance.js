@@ -8,6 +8,7 @@ import { sendPushToAdmins } from './notifications.js';
 function roundOtHours(otMinutes, roundingMode) {
   const mins = Math.max(0, Number(otMinutes) || 0);
   if (roundingMode === 'HALF_HOUR') return Math.floor(mins / 30) * 0.5;
+  if (roundingMode === 'HALF_HOUR_ROUND_UP') return Math.floor((mins + 15) / 30) * 0.5;
   if (roundingMode === 'QUARTER_HOUR') return Math.floor(mins / 15) * 0.25;
   return Math.round((mins / 60) * 100) / 100;
 }
