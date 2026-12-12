@@ -50,6 +50,28 @@ async function loadAdvanceEligibility() {
           submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
           submitBtn.textContent = 'ระบบปิดรับคำขอชั่วคราว';
         }
+      } else if (data.isOpen && data.hasActiveRequestThisWeek) {
+        const reqAmt = Number(data.existingRequest?.amount || 0).toLocaleString();
+        const reqSt = String(data.existingRequest?.status || '').toUpperCase() === 'APPROVED' ? 'อนุมัติแล้ว' : 'รออนุมัติ';
+        if (badge) {
+          badge.className = 'px-3 py-1 rounded-xl text-xs font-bold bg-sky-100 text-sky-900 border border-sky-200';
+          badge.textContent = `📌 สัปดาห์นี้ยื่นแล้ว (฿${reqAmt})`;
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          submitBtn.textContent = `สัปดาห์นี้ยื่นขอเบิกแล้ว (${reqSt})`;
+        }
+      } else if (data.isOpen && data.hasClockedInToday === false) {
+        if (badge) {
+          badge.className = 'px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200';
+          badge.textContent = '⏰ ต้องสแกนเข้างานวันนี้ก่อน';
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          submitBtn.textContent = 'กรุณาสแกนเข้างานวันนี้ก่อนจึงจะขอเบิกได้';
+        }
       } else if (data.isOpen) {
         if (badge) {
           badge.className = 'px-3 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 animate-pulse';

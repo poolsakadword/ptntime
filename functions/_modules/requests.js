@@ -49,94 +49,139 @@ function getAdvanceWeekWindow(bangkokTime, cutoffDayRaw) {
   };
 }
 
+async function evaluateAdvancePolicyAndState(db, empId, context) {
+  const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime } = context;
+  const { mondayStr, saturdayStr, effectiveStartStr, isCutoffSplitWeek } = getAdvanceWeekWindow(bangkokTime, settings.cutoff_day);
+
+  const logsThisWeek = await db.prepare(`
+    SELECT date, clock_in FROM time_logs
+    WHERE emp_id = ? AND date >= ? AND date <= ? AND clock_in IS NOT NULL AND TRIM(clock_in) != ''
+  `).bind(empId, effectiveStartStr, saturdayStr).all().catch(() => ({ results: [] }));
+
+  const todayClockInRow = await db.prepare(`
+    SELECT 1 FROM time_logs
+    WHERE emp_id = ? AND date = ? AND clock_in IS NOT NULL AND TRIM(clock_in) != ''
+    LIMIT 1
+  `).bind(empId, today).first().catch(() => null);
+  const hasClockedInToday = Boolean(todayClockInRow);
+
+  const daysWorked = (logsThisWeek.results || []).length;
+  const dailyRate = Number(settings.advance_daily_rate || 250);
+  const maxAllowed = Math.min(daysWorked * dailyRate, Number(settings.advance_max_amount || 3000));
+
+  const isSaturday = (dayOfWeekNumber === 6);
+  const isFriday = (dayOfWeekNumber === 5);
+  let isAllowedDay = false;
+  let dayLabel = 'วันเสาร์';
+  if (settings.advance_day_of_week === 'ANY') {
+    isAllowedDay = true;
+    dayLabel = 'ทุกวัน';
+  } else if (settings.advance_day_of_week === 'FRIDAY') {
+    isAllowedDay = isFriday;
+    dayLabel = 'วันศุกร์';
+  } else if (settings.advance_day_of_week === 'FRIDAY_SATURDAY') {
+    isAllowedDay = (isFriday || isSaturday);
+    dayLabel = 'วันศุกร์และวันเสาร์';
+  } else {
+    isAllowedDay = isSaturday;
+  }
+
+  const startTime = settings.advance_start_time || '09:00';
+  const endTime = settings.advance_end_time || '18:00';
+  const curTime = curTimeStr.substring(0, 5);
+  const isAllowedTime = (curTime >= startTime && curTime <= endTime);
+  const enabled = (settings.enable_advance_requests === 'true');
+  const isOpen = enabled && isAllowedDay && isAllowedTime;
+
+  const existingActiveReq = await db.prepare(`
+    SELECT id, amount, status, request_date
+    FROM advance_requests
+    WHERE emp_id = ? AND request_date >= ? AND request_date <= ?
+      AND UPPER(TRIM(status)) IN ('PENDING', 'APPROVED')
+    ORDER BY id DESC
+    LIMIT 1
+  `).bind(empId, mondayStr, saturdayStr).first().catch(() => null);
+  const hasActiveRequestThisWeek = Boolean(existingActiveReq);
+
+  return {
+    mondayStr,
+    saturdayStr,
+    effectiveStartStr,
+    isCutoffSplitWeek,
+    daysWorked,
+    dailyRate,
+    maxAllowed,
+    hasClockedInToday,
+    isSaturday,
+    isAllowedDay,
+    dayLabel,
+    isAllowedTime,
+    enabled,
+    isOpen,
+    startTime,
+    endTime,
+    curTime,
+    existingActiveReq: existingActiveReq || null,
+    hasActiveRequestThisWeek,
+    canSubmit: isOpen && hasClockedInToday && !hasActiveRequestThisWeek && maxAllowed > 0
+  };
+}
+
 export const requestHandlers = {
   getAdvanceEligibility: async (db, params, context) => {
-    const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+    const { settings } = context;
       const empId = params.empId;
       if (!empId) return { success: false, message: 'ระบุ empId' };
 
-      const { mondayStr, saturdayStr, effectiveStartStr, isCutoffSplitWeek } = getAdvanceWeekWindow(bangkokTime, settings.cutoff_day);
-
-      // Count actual work days logged in the eligible window (respecting payroll cutoff boundary)
-      const logsThisWeek = await db.prepare(`
-        SELECT date, clock_in FROM time_logs 
-        WHERE emp_id = ? AND date >= ? AND date <= ? AND clock_in IS NOT NULL
-      `).bind(empId, effectiveStartStr, saturdayStr).all().catch(() => ({ results: [] }));
-
-      const daysWorked = (logsThisWeek.results || []).length;
-      const dailyRate = Number(settings.advance_daily_rate || 250);
-      const maxAllowed = Math.min(daysWorked * dailyRate, Number(settings.advance_max_amount || 3000));
-
-      const isSaturday = (dayOfWeekNumber === 6);
-      const isFriday = (dayOfWeekNumber === 5);
-      let isAllowedDay = false;
-      if (settings.advance_day_of_week === 'ANY') isAllowedDay = true;
-      else if (settings.advance_day_of_week === 'FRIDAY') isAllowedDay = isFriday;
-      else if (settings.advance_day_of_week === 'FRIDAY_SATURDAY') isAllowedDay = (isFriday || isSaturday);
-      else isAllowedDay = isSaturday;
-
-      // Check Time Window
-      const startTime = settings.advance_start_time || '09:00';
-      const endTime = settings.advance_end_time || '18:00';
-      const curTime = curTimeStr.substring(0, 5); // "HH:MM"
-      const isAllowedTime = (curTime >= startTime && curTime <= endTime);
-      const isOpen = (settings.enable_advance_requests === 'true') && isAllowedDay && isAllowedTime;
-
-      // Check existing advance request in this week
-      const existingReq = await db.prepare(`
-        SELECT * FROM advance_requests 
-        WHERE emp_id = ? AND request_date >= ? AND request_date <= ?
-      `).bind(empId, mondayStr, saturdayStr).first();
+      const state = await evaluateAdvancePolicyAndState(db, empId, context);
 
       return {
         success: true,
-        daysWorked,
-        dailyRate,
-        maxAllowed,
-        isSaturday,
-        isAllowedDay,
-        isAllowedTime,
-        isOpen,
-        advanceStartTime: startTime,
-        advanceEndTime: endTime,
+        daysWorked: state.daysWorked,
+        dailyRate: state.dailyRate,
+        maxAllowed: state.maxAllowed,
+        hasClockedInToday: state.hasClockedInToday,
+        hasActiveRequestThisWeek: state.hasActiveRequestThisWeek,
+        canSubmit: state.canSubmit,
+        isSaturday: state.isSaturday,
+        isAllowedDay: state.isAllowedDay,
+        isAllowedTime: state.isAllowedTime,
+        isOpen: state.isOpen,
+        advanceStartTime: state.startTime,
+        advanceEndTime: state.endTime,
         advanceDayOfWeek: settings.advance_day_of_week || 'SATURDAY',
-        currentTime: curTime,
-        weekRange: `${effectiveStartStr} ถึง ${saturdayStr}`,
-        isCutoffSplitWeek,
-        existingRequest: existingReq || null,
-        enabled: (settings.enable_advance_requests === 'true')
+        currentTime: state.curTime,
+        weekRange: `${state.effectiveStartStr} ถึง ${state.saturdayStr}`,
+        isCutoffSplitWeek: state.isCutoffSplitWeek,
+        existingRequest: state.existingActiveReq,
+        enabled: state.enabled
       };
   },
 
   submitAdvanceRequest: async (db, params, context) => {
-    const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+    const { today } = context;
       const { empId, amount, reason } = params;
-      if (settings.enable_advance_requests !== 'true') {
+      if (!empId) return { success: false, message: 'กรุณาระบุรหัสพนักงาน' };
+
+      const state = await evaluateAdvancePolicyAndState(db, empId, context);
+      if (!state.enabled) {
         return { success: false, message: 'ระบบขอเบิกเงินล่วงหน้าปิดให้บริการชั่วคราว' };
       }
-
-      // Check Allowed Day
-      const isSaturday = (dayOfWeekNumber === 6);
-      const isFriday = (dayOfWeekNumber === 5);
-      let isAllowedDay = false;
-      if (settings.advance_day_of_week === 'ANY') isAllowedDay = true;
-      else if (settings.advance_day_of_week === 'FRIDAY') isAllowedDay = isFriday;
-      else if (settings.advance_day_of_week === 'FRIDAY_SATURDAY') isAllowedDay = (isFriday || isSaturday);
-      else isAllowedDay = isSaturday;
-
-      if (!isAllowedDay) {
-        let dayMsg = 'วันเสาร์';
-        if (settings.advance_day_of_week === 'FRIDAY') dayMsg = 'วันศุกร์';
-        else if (settings.advance_day_of_week === 'FRIDAY_SATURDAY') dayMsg = 'วันศุกร์และวันเสาร์';
-        return { success: false, message: `ระบบเปิดให้ยื่นขอเบิกเงินล่วงหน้าเฉพาะ "${dayMsg}" เท่านั้น` };
+      if (!state.isAllowedDay) {
+        return { success: false, message: `ระบบเปิดให้ยื่นขอเบิกเงินล่วงหน้าเฉพาะ "${state.dayLabel}" เท่านั้น` };
       }
-
-      // Check Time Window
-      const startTime = settings.advance_start_time || '09:00';
-      const endTime = settings.advance_end_time || '18:00';
-      const curTime = curTimeStr.substring(0, 5);
-      if (curTime < startTime || curTime > endTime) {
-        return { success: false, message: `ขณะนี้อยู่นอกช่วงเวลาเปิดรับคำขอเบิกเงิน (ระบบเปิดรับเวลา ${startTime} - ${endTime} น.)` };
+      if (!state.isAllowedTime) {
+        return { success: false, message: `ขณะนี้อยู่นอกช่วงเวลาเปิดรับคำขอเบิกเงิน (ระบบเปิดรับเวลา ${state.startTime} - ${state.endTime} น.)` };
+      }
+      if (!state.hasClockedInToday) {
+        return { success: false, message: 'กรุณาสแกนเข้างานวันนี้ก่อน จึงจะสามารถยื่นขอเบิกเงินล่วงหน้าได้' };
+      }
+      if (state.hasActiveRequestThisWeek) {
+        const stText = String(state.existingActiveReq?.status || '').toUpperCase() === 'APPROVED' ? 'อนุมัติแล้ว' : 'รออนุมัติ';
+        return {
+          success: false,
+          message: `คุณได้ยื่นขอเบิกเงินล่วงหน้าในสัปดาห์นี้ไปแล้ว (${Number(state.existingActiveReq?.amount || 0).toLocaleString()} บาท - ${stText}) อนุญาตสัปดาห์ละ 1 ครั้ง หากถูกปฏิเสธหรือยกเลิกจึงจะยื่นใหม่ได้`
+        };
       }
 
       const numAmount = Number(amount);
@@ -144,22 +189,10 @@ export const requestHandlers = {
         return { success: false, message: 'กรุณาระบุจำนวนเงินที่ต้องการขอเบิก' };
       }
 
-      // Check eligibility (respecting payroll cutoff boundary)
-      const { saturdayStr, effectiveStartStr } = getAdvanceWeekWindow(bangkokTime, settings.cutoff_day);
-
-      const logsThisWeek = await db.prepare(`
-        SELECT COUNT(*) as count FROM time_logs 
-        WHERE emp_id = ? AND date >= ? AND date <= ? AND clock_in IS NOT NULL
-      `).bind(empId, effectiveStartStr, saturdayStr).first();
-
-      const daysWorked = logsThisWeek ? logsThisWeek.count : 0;
-      const dailyRate = Number(settings.advance_daily_rate || 250);
-      const maxAllowed = Math.min(daysWorked * dailyRate, Number(settings.advance_max_amount || 3000));
-
-      if (numAmount > maxAllowed) {
+      if (numAmount > state.maxAllowed) {
         return {
           success: false,
-          message: `ยอดเงินเกินสิทธิ์ที่เบิกได้ (สิทธิ์สัปดาห์นี้เบิกได้สูงสุด ${maxAllowed} บาท จากวันทำงานจริง ${daysWorked} วัน)`
+          message: `ยอดเงินเกินสิทธิ์ที่เบิกได้ (สิทธิ์สัปดาห์นี้เบิกได้สูงสุด ${state.maxAllowed} บาท จากวันทำงานจริง ${state.daysWorked} วัน)`
         };
       }
 
@@ -168,7 +201,7 @@ export const requestHandlers = {
       await db.prepare(`
         INSERT INTO advance_requests (emp_id, period, request_date, amount, days_worked, rate_per_day, reason, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING')
-      `).bind(empId, period, today, numAmount, daysWorked, dailyRate, reason || '').run();
+      `).bind(empId, period, today, numAmount, state.daysWorked, state.dailyRate, reason || '').run();
 
       sendPushToAdmins(db, {
         title: '💵 คำขอเบิกเงินล่วงหน้าใหม่',
