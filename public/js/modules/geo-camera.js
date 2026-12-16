@@ -26,28 +26,39 @@ function isIosDevice() {
          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+function detectInAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (/Line\//i.test(ua) || /\bLine\b/i.test(ua)) return 'LINE';
+  if (/FBAN|FBAV|Messenger/i.test(ua)) return 'Facebook / Messenger';
+  if (/GSA\//i.test(ua)) return 'Google App';
+  if (/Instagram/i.test(ua)) return 'Instagram';
+  if (/BytedanceWebview|musical_ly|TikTok/i.test(ua)) return 'TikTok';
+  return null;
+}
+
 function isLineBrowser() {
-  return /Line/i.test(navigator.userAgent);
+  return detectInAppBrowser() === 'LINE';
 }
 
 function showLocationHelpModal(err) {
   const errCode = err ? err.code : (lastGeolocationError ? lastGeolocationError.code : 0);
   const isIos = isIosDevice();
-  const isLine = isLineBrowser();
+  const inAppName = detectInAppBrowser();
 
-  if (isLine) {
+  if (inAppName) {
+    const targetBrowserName = isIos ? 'Safari' : 'เบราว์เซอร์หลัก (Chrome)';
     Swal.fire({
       icon: 'warning',
-      title: 'กรุณาเปิดใน Safari',
+      title: `กรุณาเปิดใน ${targetBrowserName}`,
       html: `
         <div class="text-left text-xs sm:text-sm space-y-2.5 text-slate-700">
           <p class="font-medium text-rose-700 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-            แอป LINE อาจจำกัดหรือบล็อกสิทธิ์การเข้าถึงพิกัด GPS/ดาวเทียม
+            ขณะนี้คุณเปิดผ่านเบราว์เซอร์ในแอป <b>${inAppName}</b> ซึ่งมักจำกัดหรือบล็อกสิทธิ์การเข้าถึงพิกัด GPS
           </p>
-          <p class="font-semibold text-slate-900 mt-2">วิธีเปิดลงเวลาใน Safari:</p>
+          <p class="font-semibold text-slate-900 mt-2">วิธีเปิดลงเวลาใน ${targetBrowserName}:</p>
           <ol class="list-decimal pl-5 space-y-1.5 text-slate-600">
-            <li>แตะปุ่ม <b>⋯ (จุด 3 จุด)</b> หรือปุ่มแชร์ที่มุมบนหรือล่างของหน้าจอ LINE</li>
-            <li>เลือก <b>"เปิดในเบราว์เซอร์อื่น"</b> หรือ <b>"เปิดใน Safari" (Open in Safari)</b></li>
+            <li>แตะปุ่ม <b>⋯ (จุด 3 จุด)</b> หรือปุ่มแชร์ที่มุมบนหรือล่างของหน้าจอ ${inAppName}</li>
+            <li>เลือก <b>"เปิดในเบราว์เซอร์อื่น"</b> หรือ <b>"เปิดใน ${targetBrowserName}"</b></li>
           </ol>
         </div>
       `,
@@ -65,22 +76,29 @@ function showLocationHelpModal(err) {
         html: `
           <div class="text-left text-xs sm:text-sm space-y-2.5 text-slate-700">
             <div class="font-medium text-amber-800 bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-xs leading-relaxed">
-              iPhone/iPad เปิดบริการตำแหน่งแล้ว แต่ <b>เบราว์เซอร์ Safari ปฏิเสธสิทธิ์สำหรับเว็บไซต์นี้</b>
+              iPhone/iPad เปิดบริการตำแหน่งแล้ว แต่ <b>เบราว์เซอร์ Safari ปฏิเสธสิทธิ์สำหรับเว็บไซต์นี้</b> (มักเกิดเมื่อตั้งค่าเว็บไว้เป็น "ถาม/ปฏิเสธ" หรือเปิดผ่านโหมดส่วนตัว)
             </div>
             <p class="font-semibold text-slate-900 pt-1">วิธีเปิดอนุญาตใน Safari (ทำครั้งเดียว):</p>
             <ol class="list-decimal pl-5 space-y-2 text-slate-600 text-xs sm:text-sm">
-              <li>แตะที่ไอคอน <b>aA</b> หรือ <b>รูปแม่กุญแจ/การตั้งค่าเว็บ</b> ที่แถบพิมพ์ URL (ด้านบนหรือล่าง)</li>
+              <li>แตะที่ไอคอน <b>aA</b> หรือ <b>รูปแม่กุญแจ/ตั้งค่าเว็บ</b> ที่แถบพิมพ์ URL</li>
               <li>เลือก <b>"การตั้งค่าเว็บไซต์" (Website Settings)</b></li>
-              <li>ที่หัวข้อ <b>"ตำแหน่งที่ตั้ง" (Location)</b> ให้เปลี่ยนเป็น <b>"อนุญาต" (Allow)</b> หรือ "ถาม"</li>
-              <li>กด <b>เสร็จสิ้น (Done)</b> แล้วแตะปุ่มหมุนวนเพื่อตรวจพิกัดใหม่</li>
+              <li>ที่หัวข้อ <b>"ตำแหน่งที่ตั้ง" (Location)</b> เปลี่ยนเป็น <b>"อนุญาต" (Allow)</b></li>
+              <li>กด <b>เสร็จสิ้น (Done)</b> แล้วกดปุ่ม <b>"ลองจับพิกัดใหม่"</b> ด้านล่าง</li>
             </ol>
-            <div class="p-2.5 rounded-xl bg-slate-100 text-[11px] text-slate-600 border border-slate-200 leading-relaxed">
-              💡 <b>หากยังไม่พบ:</b> ไปที่ <i>การตั้งค่าเครื่อง (Settings) ➜ ความเป็นส่วนตัวและความปลอดภัย (Privacy & Security) ➜ บริการหาตำแหน่งที่ตั้ง (Location Services) ➜ Safari Websites</i> เลือก <b>ขณะใช้แอป</b> และเปิด <b>ตำแหน่งที่ตั้งที่แน่นอน (Precise Location)</b>
+            <div class="p-2.5 rounded-xl bg-slate-100 text-[11px] text-slate-600 border border-slate-200 leading-relaxed space-y-1">
+              <div>💡 <b>เช็กเพิ่มเติมใน Settings เครื่อง iPhone:</b></div>
+              <div>1) <i>การตั้งค่า ➜ แอป ➜ Safari ➜ ตำแหน่งที่ตั้ง (Location)</i> ➜ เลือก <b>อนุญาต (Allow)</b></div>
+              <div>2) <i>การตั้งค่า ➜ ความเป็นส่วนตัวและความปลอดภัย ➜ บริการหาตำแหน่งที่ตั้ง ➜ เว็บไซต์ Safari</i> ➜ เลือก <b>ขณะใช้แอป</b> และเปิด <b>ตำแหน่งที่ตั้งที่แน่นอน (Precise Location)</b></div>
             </div>
           </div>
         `,
-        confirmButtonText: 'รับทราบ',
-        confirmButtonColor: '#2563eb'
+        showCancelButton: true,
+        confirmButtonText: '🔄 ลองจับพิกัดใหม่',
+        cancelButtonText: 'ปิด',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#64748b'
+      }).then((res) => {
+        if (res.isConfirmed) refreshGpsLocation();
       });
     } else {
       Swal.fire({
@@ -92,12 +110,17 @@ function showLocationHelpModal(err) {
             <ol class="list-decimal pl-5 space-y-1.5 text-slate-600">
               <li>แตะที่ไอคอน <b>แม่กุญแจ 🔒 หรือการตั้งค่า</b> ข้างแถบที่อยู่ URL</li>
               <li>เลือก <b>สิทธิ์ (Permissions)</b> ➜ เปิด <b>ตำแหน่ง (Location)</b></li>
-              <li>รีเฟรชหน้าเว็บแล้วแตะจับพิกัดใหม่อีกครั้ง</li>
+              <li>กด <b>"ลองจับพิกัดใหม่"</b> ด้านล่าง หรือรีเฟรชหน้าเว็บ</li>
             </ol>
           </div>
         `,
-        confirmButtonText: 'รับทราบ',
-        confirmButtonColor: '#2563eb'
+        showCancelButton: true,
+        confirmButtonText: '🔄 ลองจับพิกัดใหม่',
+        cancelButtonText: 'ปิด',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#64748b'
+      }).then((res) => {
+        if (res.isConfirmed) refreshGpsLocation();
       });
     }
   } else if (errCode === 2 || errCode === 3) { // POSITION_UNAVAILABLE or TIMEOUT

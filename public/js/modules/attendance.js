@@ -34,6 +34,12 @@ function openQrScannerModal(type) {
     }
   }
 
+  // Trigger geolocation synchronously inside the user tap gesture so iOS Safari
+  // prompts/grants permission properly and resolves GPS while scanning the QR code
+  if (type !== 'UNLOCK' && !currentLocation && typeof getCurrentLocation === 'function') {
+    getCurrentLocation(true, false);
+  }
+
   pendingScanType = type;
   if (type === 'UNLOCK') {
     document.getElementById('qrScannerTitle').textContent = 'สแกน QR ปลดล็อกของหัวหน้างาน';
