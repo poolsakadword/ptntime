@@ -601,7 +601,7 @@ async function promptAdminMaintenanceBypass() {
       <div class="space-y-3 text-left">
         <div>
           <label class="text-xs font-bold text-slate-700">ชื่อผู้ใช้งาน (Username):</label>
-          <input id="swalAdminUser" class="w-full text-xs p-2.5 border border-slate-300 rounded-xl outline-none mt-1" value="admin">
+          <input id="swalAdminUser" placeholder="กรอกชื่อผู้ใช้..." autocomplete="username" class="w-full text-xs p-2.5 border border-slate-300 rounded-xl outline-none mt-1">
         </div>
         <div>
           <label class="text-xs font-bold text-slate-700">รหัสผ่าน (Password):</label>

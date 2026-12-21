@@ -29,8 +29,8 @@ async function handleSupervisorLogin() {
   const u = document.getElementById('supUsername')?.value.trim();
   const p = document.getElementById('supPassword')?.value.trim();
 
-  if (!p) {
-    Swal.fire('กรุณากรอกรหัสผ่าน', '', 'warning');
+  if (!u || !p) {
+    Swal.fire('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน', '', 'warning');
     return;
   }
 
@@ -40,7 +40,7 @@ async function handleSupervisorLogin() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'supervisorLogin',
-        username: u || 'admin',
+        username: u,
         password: p
       })
     });
@@ -1162,11 +1162,11 @@ function closeSupervisorModal() {
 async function submitSupervisorAuth() {
   const uInput = document.getElementById('supUsernameInput');
   const pInput = document.getElementById('supPasswordInput');
-  const username = uInput ? uInput.value.trim() : 'admin';
+  const username = uInput ? uInput.value.trim() : '';
   const password = pInput ? pInput.value.trim() : '';
 
-  if (!password) {
-    Swal.fire('กรุณากรอกรหัสผ่านผู้ดูแลระบบ', '', 'warning');
+  if (!username || !password) {
+    Swal.fire('กรุณากรอกชื่อผู้ใช้และรหัสผ่านผู้ดูแลระบบ', '', 'warning');
     return;
   }
 
