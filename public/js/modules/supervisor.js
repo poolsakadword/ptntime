@@ -8,6 +8,23 @@
 // ==============================================================================
 // 12. SUPERVISOR & ADMIN SETTINGS
 // ==============================================================================
+function getSupervisorToken() {
+  try {
+    return localStorage.getItem('ptn_supervisor_token') || (supervisorSession && supervisorSession.token) || '';
+  } catch (e) {
+    return '';
+  }
+}
+function getSupervisorAuthHeaders(includeJson = false) {
+  const headers = {};
+  if (includeJson) headers['Content-Type'] = 'application/json';
+  const token = getSupervisorToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  return headers;
+}
+window.getSupervisorToken = getSupervisorToken;
+window.getSupervisorAuthHeaders = getSupervisorAuthHeaders;
+
 async function handleSupervisorLogin() {
   const u = document.getElementById('supUsername')?.value.trim();
   const p = document.getElementById('supPassword')?.value.trim();
@@ -29,8 +46,11 @@ async function handleSupervisorLogin() {
     });
     const data = await res.json();
     if (data.success) {
-      supervisorSession = data.user;
-      try { localStorage.setItem('ptn_supervisor_session', JSON.stringify(supervisorSession)); } catch(e) {}
+      supervisorSession = data.user ? { ...data.user, token: data.token || '' } : { username: u || 'admin', token: data.token || '' };
+      try {
+        localStorage.setItem('ptn_supervisor_session', JSON.stringify(supervisorSession));
+        if (data.token) localStorage.setItem('ptn_supervisor_token', data.token);
+      } catch(e) {}
       const badge = document.getElementById('supRoleBadge');
       if (badge && supervisorSession) badge.textContent = `${supervisorSession.username} (${supervisorSession.role || 'Admin'})`;
       document.getElementById('supervisorGate')?.classList.add('hidden');
@@ -46,7 +66,10 @@ async function handleSupervisorLogin() {
 }
 
 function logoutSupervisor() {
-  try { localStorage.removeItem('ptn_supervisor_session'); } catch(e) {}
+  try {
+    localStorage.removeItem('ptn_supervisor_session');
+    localStorage.removeItem('ptn_supervisor_token');
+  } catch(e) {}
   supervisorSession = null;
   document.getElementById('supervisorPanel')?.classList.add('hidden');
   document.getElementById('supervisorGate')?.classList.remove('hidden');
@@ -57,8 +80,15 @@ window.logoutSupervisor = logoutSupervisor;
 
 async function loadSupervisorDashboard() {
   try {
-    const res = await fetch(API_URL + '?action=getSupervisorDashboard');
+    const res = await fetch(API_URL + '?action=getSupervisorDashboard', {
+      headers: getSupervisorAuthHeaders(false)
+    });
     const data = await res.json();
+    if (data && data.authRequired) {
+      logoutSupervisor();
+      Swal.fire('กรุณาเข้าสู่ระบบใหม่', data.message || 'เซสชันหมดอายุ', 'warning');
+      return;
+    }
     if (data.success) {
       document.getElementById('supKpiTotal').textContent = data.kpi.totalEmployees;
       document.getElementById('supKpiIn').textContent = data.kpi.clockedIn;
@@ -349,7 +379,7 @@ async function approveReject(type, id, decision) {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getSupervisorAuthHeaders(true),
       body: JSON.stringify({
         action: 'handleApproval',
         type,
@@ -431,7 +461,7 @@ async function saveAttendanceSettings() {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getSupervisorAuthHeaders(true),
       body: JSON.stringify({
         action: 'saveSettings',
         settings: newSettings
@@ -1158,7 +1188,11 @@ async function submitSupervisorAuth() {
 
     const data = await res.json();
     if (data.success) {
-      supervisorSession = data.user || { username };
+      supervisorSession = data.user ? { ...data.user, token: data.token || '' } : { username, token: data.token || '' };
+      try {
+        localStorage.setItem('ptn_supervisor_session', JSON.stringify(supervisorSession));
+        if (data.token) localStorage.setItem('ptn_supervisor_token', data.token);
+      } catch(e) {}
       Swal.close();
       document.getElementById('supGateForm')?.classList.add('hidden');
       document.getElementById('supSettingsPanel')?.classList.remove('hidden');
@@ -1192,7 +1226,7 @@ async function saveDailyFortuneSetting(isEnabled) {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getSupervisorAuthHeaders(true),
       body: JSON.stringify({
         action: 'saveSettings',
         settings: { enable_daily_fortune: val }
@@ -1232,7 +1266,7 @@ async function saveSupervisorPayslipSettings() {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getSupervisorAuthHeaders(true),
       body: JSON.stringify({
         action: 'saveSettings',
         settings: {
@@ -1297,7 +1331,7 @@ async function triggerBroadcastPayslip() {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getSupervisorAuthHeaders(true),
       body: JSON.stringify({
         action: 'broadcastPayslipNotification',
         period,

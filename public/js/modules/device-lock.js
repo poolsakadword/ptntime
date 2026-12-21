@@ -130,7 +130,9 @@ function closeMasterQrModal() {
 
 async function refreshMasterQr() {
   try {
-    const res = await fetch(API_URL + '?action=getMasterUnlockQr');
+    const res = await fetch(API_URL + '?action=getMasterUnlockQr', {
+      headers: (typeof getSupervisorAuthHeaders === 'function') ? getSupervisorAuthHeaders(false) : {}
+    });
     const data = await res.json();
     if (data.success) {
       const box = document.getElementById('masterQrBox');
@@ -202,7 +204,7 @@ async function supervisorResetDevice(empId, empName) {
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: (typeof getSupervisorAuthHeaders === 'function') ? getSupervisorAuthHeaders(true) : { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'resetEmployeeDevice', empId })
     });
     const data = await res.json();

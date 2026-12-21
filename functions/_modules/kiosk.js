@@ -2,7 +2,7 @@
  * Kiosk Counter & Device Lock Handlers Module
  */
 import { calculateDistanceMeters, logSystemActivity } from './db.js';
-import { getDynamicQrToken, getMasterUnlockToken, verifyQrToken, verifyUserPassword, isUserSuperAdmin, userHasPermission } from './security.js';
+import { getDynamicQrToken, getMasterUnlockToken, verifyQrToken, verifyUserPassword, isUserSuperAdmin, userHasPermission, generateSessionToken } from './security.js';
 
 export const kioskHandlers = {
   getKioskQrToken: async (db, params, context) => {
@@ -226,8 +226,10 @@ export const kioskHandlers = {
             'PTN_TIME_SUPERVISOR_LOGIN',
             `เข้าสู่ระบบ Supervisor / Admin บน PTN Time (${userRow.role || 'Admin'})`
           );
+          const token = await generateSessionToken(userRow.username, userRow.role || 'Admin', userRow.password || '', context.env);
           return {
             success: true,
+            token,
             user: {
               username: userRow.username,
               role: userRow.role || 'Admin'

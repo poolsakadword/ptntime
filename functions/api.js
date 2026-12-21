@@ -7,6 +7,7 @@
  */
 
 import { ensureTables, getSettings, getBangkokTimeContext } from './_modules/db.js';
+import { verifySessionToken, validateActiveUserSession } from './_modules/security.js';
 import { kioskHandlers } from './_modules/kiosk.js';
 import { attendanceHandlers } from './_modules/attendance.js';
 import { requestHandlers } from './_modules/requests.js';
@@ -32,7 +33,7 @@ export async function onRequest(context) {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
 
   if (request.method === 'OPTIONS') {
@@ -86,6 +87,52 @@ export async function onRequest(context) {
     }
 
     const settings = await getSettings(db);
+
+    // Verify Supervisor/Admin session token for protected actions
+    const SUPERVISOR_PROTECTED_ACTIONS = [
+      'getSupervisorDashboard',
+      'handleApproval',
+      'saveSettings',
+      'resetEmployeeDevice',
+      'getMasterUnlockQr',
+      'broadcastPayslipNotification',
+      'toggleBranchEarlyDismissal',
+      'checkAndSendMissingClockOutAlerts'
+    ];
+    if (SUPERVISOR_PROTECTED_ACTIONS.includes(action)) {
+      const cronKey = env && env.CRON_SECRET;
+      const isValidCron = (action === 'checkAndSendMissingClockOutAlerts') && cronKey && params.cronSecret === cronKey;
+      if (!isValidCron) {
+        const authHeader = request.headers.get('Authorization') || '';
+        let token = '';
+        if (authHeader.startsWith('Bearer ')) {
+          token = authHeader.substring(7).trim();
+        } else if (params.token) {
+          token = String(params.token).trim();
+        }
+        const session = token ? await verifySessionToken(token, env) : null;
+        const activeUser = session ? await validateActiveUserSession(db, session) : { valid: false, reason: 'AUTH_REQUIRED' };
+        if (!activeUser.valid) {
+          return new Response(JSON.stringify({
+            success: false,
+            authRequired: true,
+            reason: activeUser.reason,
+            message: activeUser.reason === 'USER_DELETED'
+              ? 'บัญชีผู้ใช้งานของคุณถูกยกเลิกหรือลบออกจากระบบแล้ว'
+              : (activeUser.reason === 'PASSWORD_CHANGED'
+                ? 'รหัสผ่านมีการเปลี่ยนแปลง กรุณาเข้าสู่ระบบหัวหน้างานใหม่อีกครั้ง'
+                : 'กรุณาเข้าสู่ระบบหัวหน้างาน/แอดมินใหม่ (เซสชันหมดอายุหรือไม่ถูกต้อง)')
+          }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          });
+        }
+        params.verifiedUser = activeUser.username;
+        params.verifiedRole = activeUser.role;
+        params.username = activeUser.username;
+        if (!params.approverId) params.approverId = activeUser.username;
+      }
+    }
 
     // Maintenance Mode Check
     if (settings.system_maintenance_mode === 'true') {

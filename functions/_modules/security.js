@@ -145,3 +145,60 @@ export function validateTimeWindow(settings, actionType, curTimeStr, hasApproved
   }
   return null;
 }
+
+const JWT_SESSION_SECRET_FALLBACK = 'PTN_SECRET_KEY_PAYROLL_2026_ENTERPRISE_HMAC';
+
+function getJwtSecret(env) {
+  return (env && env.JWT_SESSION_SECRET) ? String(env.JWT_SESSION_SECRET) : JWT_SESSION_SECRET_FALLBACK;
+}
+
+export async function generateSessionToken(username, role, passwordHash = '', env = null) {
+  const pfp = passwordHash ? (await sha256Hex(String(passwordHash))).substring(0, 10) : '';
+  const payloadObj = {
+    u: username,
+    r: role,
+    exp: Date.now() + (7 * 24 * 3600 * 1000)
+  };
+  if (pfp) payloadObj.p = pfp;
+  const payload = JSON.stringify(payloadObj);
+  const b64Payload = btoa(unescape(encodeURIComponent(payload)));
+  const sig = await sha256Hex(b64Payload + ':' + getJwtSecret(env));
+  return `${b64Payload}.${sig}`;
+}
+
+export async function verifySessionToken(token, env = null) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [b64Payload, sig] = parts;
+  const expectedSig = await sha256Hex(b64Payload + ':' + getJwtSecret(env));
+  if (sig !== expectedSig) return null;
+  try {
+    const payload = JSON.parse(decodeURIComponent(escape(atob(b64Payload))));
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch(e) {
+    return null;
+  }
+}
+
+export async function validateActiveUserSession(db, session) {
+  if (!session || !session.u) return { valid: false, reason: 'INVALID_SESSION' };
+  const u = String(session.u).trim().toLowerCase();
+  const userRow = await db.prepare('SELECT username, password, role, permissions FROM users WHERE LOWER(username) = ?').bind(u).first();
+  if (!userRow) {
+    return { valid: false, reason: 'USER_DELETED' };
+  }
+  if (session.p) {
+    const currentPfp = userRow.password ? (await sha256Hex(String(userRow.password))).substring(0, 10) : '';
+    if (session.p !== currentPfp) {
+      return { valid: false, reason: 'PASSWORD_CHANGED' };
+    }
+  }
+  return {
+    valid: true,
+    username: userRow.username,
+    role: userRow.role || 'User',
+    permissions: userRow.permissions || '[]'
+  };
+}
