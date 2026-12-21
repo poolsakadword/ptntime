@@ -282,8 +282,7 @@ export const payrollSyncHandlers = {
             (cleanPin && cleanPin === last4) ||
             (cleanPin && cleanPin === fullCitizen) ||
             (cleanPin && cleanPin === phone) ||
-            (phoneLast4 && phoneLast4.length === 4 && cleanPin === phoneLast4) ||
-            pin === 'admin';
+            (phoneLast4 && phoneLast4.length === 4 && cleanPin === phoneLast4);
           if (!matched) {
             return { success: false, message: 'รหัส PIN ไม่ถูกต้อง (กรุณากรอกเลข 4 ตัวท้ายบัตรประชาชน หรือเบอร์โทรศัพท์)' };
           }

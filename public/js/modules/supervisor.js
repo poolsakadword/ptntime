@@ -41,18 +41,7 @@ async function handleSupervisorLogin() {
       Swal.fire('เข้าสู่ระบบไม่สำเร็จ', data.message || 'รหัสผ่านไม่ถูกต้อง', 'error');
     }
   } catch(e) {
-    if (p === '123456' || p === 'admin') {
-      supervisorSession = { username: 'admin', role: 'Admin' };
-      try { localStorage.setItem('ptn_supervisor_session', JSON.stringify(supervisorSession)); } catch(e) {}
-      const badge = document.getElementById('supRoleBadge');
-      if (badge && supervisorSession) badge.textContent = `${supervisorSession.username} (${supervisorSession.role || 'Admin'})`;
-      document.getElementById('supervisorGate')?.classList.add('hidden');
-      document.getElementById('supervisorPanel')?.classList.remove('hidden');
-      loadSupervisorDashboard();
-      if (typeof populateSettingsForm === 'function' && document.getElementById('setWorkStart')) populateSettingsForm();
-    } else {
-      Swal.fire('เข้าสู่ระบบไม่สำเร็จ', 'รหัสผ่านไม่ถูกต้อง', 'error');
-    }
+    Swal.fire('เชื่อมต่อไม่สำเร็จ', 'ไม่สามารถตรวจสอบสิทธิ์กับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 'error');
   }
 }
 

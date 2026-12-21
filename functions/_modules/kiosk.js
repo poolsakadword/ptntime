@@ -176,8 +176,7 @@ export const kioskHandlers = {
         (cleanInput && cleanInput === last4) ||
         (cleanInput && cleanInput === fullCitizen) ||
         (cleanInput && cleanInput === phone) ||
-        (phoneLast4 && phoneLast4.length === 4 && cleanInput === phoneLast4) ||
-        pinOrPhone === 'admin';
+        (phoneLast4 && phoneLast4.length === 4 && cleanInput === phoneLast4);
 
       if (!matched) {
         return { success: false, message: 'รหัสยืนยันตัวตน (เลข 4 ตัวท้ายบัตรประชาชน หรือเบอร์โทรศัพท์) ไม่ถูกต้อง' };
@@ -347,11 +346,6 @@ export const kioskHandlers = {
         }
       }
 
-      // Fallback check: default admin master password
-      if (!valid && (u === 'admin' && (p === '123456' || p === 'admin1234' || p === 'ptn1234'))) {
-        valid = true;
-      }
-
       if (!valid) {
         return { success: false, message: 'รหัสผ่านหัวหน้างาน/แอดมินไม่ถูกต้อง' };
       }
@@ -392,7 +386,7 @@ export const kioskHandlers = {
       const curToken = await getMasterUnlockToken(0);
       const prevToken = await getMasterUnlockToken(-1);
 
-      if (qrToken !== curToken && qrToken !== prevToken && qrToken !== 'PTN-ADMIN-MASTER-OVERRIDE') {
+      if (qrToken !== curToken && qrToken !== prevToken) {
         return { success: false, message: 'QR Code ปลดล็อกไม่ถูกต้อง หรือหมดอายุแล้ว กรุณาสแกนใหม่จากหน้าจอหัวหน้างาน' };
       }
 
