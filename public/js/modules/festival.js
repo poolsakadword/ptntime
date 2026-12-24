@@ -17,7 +17,12 @@
       type: 'SNOW',
       particleCount: 36,
       symbols: ['❄', '❅', '•', '✦'],
-      colors: ['rgba(255,255,255,0.92)', 'rgba(224,242,254,0.88)', 'rgba(254,243,199,0.75)']
+      colors: ['rgba(255,255,255,0.95)', 'rgba(186,230,253,0.92)', 'rgba(224,242,254,0.9)'],
+      headerGradient: 'linear-gradient(120deg, #991b1b 0%, #b91c1c 45%, #065f46 100%)',
+      pageBg: 'linear-gradient(180deg, #fef2f2 0%, #ecfdf5 55%, #f0fdf4 100%)',
+      avatarGradient: 'linear-gradient(135deg, #dc2626 0%, #059669 100%)',
+      cardTint: 'linear-gradient(135deg, #fffdfd 0%, #f0fdf4 100%)',
+      accentBorder: 'rgba(167, 243, 208, 0.9)'
     },
     NEW_YEAR: {
       label: 'Happy New Year',
@@ -27,7 +32,12 @@
       type: 'CONFETTI',
       particleCount: 32,
       symbols: ['✦', '✨', '•', '★'],
-      colors: ['#fde68a', '#fbbf24', '#f472b6', '#38bdf8', '#ffffff']
+      colors: ['#fde68a', '#fbbf24', '#f472b6', '#38bdf8', '#a78bfa'],
+      headerGradient: 'linear-gradient(120deg, #1e1b4b 0%, #4338ca 55%, #b45309 100%)',
+      pageBg: 'linear-gradient(180deg, #eef2ff 0%, #fefce8 60%, #fffbeb 100%)',
+      avatarGradient: 'linear-gradient(135deg, #4f46e5 0%, #d97706 100%)',
+      cardTint: 'linear-gradient(135deg, #ffffff 0%, #fefce8 100%)',
+      accentBorder: 'rgba(253, 230, 138, 0.95)'
     },
     VALENTINE: {
       label: 'Happy Valentine',
@@ -37,7 +47,12 @@
       type: 'RISE',
       particleCount: 22,
       symbols: ['♥', '❤', '♡', '✿'],
-      colors: ['rgba(244,114,182,0.85)', 'rgba(251,113,133,0.82)', 'rgba(253,164,175,0.9)']
+      colors: ['rgba(244,114,182,0.88)', 'rgba(251,113,133,0.86)', 'rgba(244,63,94,0.78)'],
+      headerGradient: 'linear-gradient(120deg, #be185d 0%, #e11d48 55%, #a21caf 100%)',
+      pageBg: 'linear-gradient(180deg, #fdf2f8 0%, #fff1f2 60%, #fdf4ff 100%)',
+      avatarGradient: 'linear-gradient(135deg, #ec4899 0%, #e11d48 100%)',
+      cardTint: 'linear-gradient(135deg, #ffffff 0%, #fdf2f8 100%)',
+      accentBorder: 'rgba(251, 207, 232, 0.95)'
     },
     SONGKRAN: {
       label: 'Happy Songkran',
@@ -47,7 +62,12 @@
       type: 'FALL',
       particleCount: 28,
       symbols: ['💧', '✿', '•', '○'],
-      colors: ['rgba(186,230,253,0.9)', 'rgba(255,255,255,0.85)', 'rgba(103,232,249,0.8)']
+      colors: ['rgba(14,165,233,0.75)', 'rgba(6,182,212,0.8)', 'rgba(103,232,249,0.9)'],
+      headerGradient: 'linear-gradient(120deg, #0284c7 0%, #0891b2 55%, #0d9488 100%)',
+      pageBg: 'linear-gradient(180deg, #ecfeff 0%, #f0f9ff 60%, #f0fdfa 100%)',
+      avatarGradient: 'linear-gradient(135deg, #06b6d4 0%, #0d9488 100%)',
+      cardTint: 'linear-gradient(135deg, #ffffff 0%, #ecfeff 100%)',
+      accentBorder: 'rgba(165, 243, 252, 0.95)'
     },
     HALLOWEEN: {
       label: 'Happy Halloween',
@@ -57,7 +77,12 @@
       type: 'FALL',
       particleCount: 22,
       symbols: ['🍂', '✦', '•', '🦇'],
-      colors: ['rgba(251,146,60,0.85)', 'rgba(253,186,116,0.8)', 'rgba(71,85,105,0.75)']
+      colors: ['rgba(234,88,12,0.88)', 'rgba(249,115,22,0.82)', 'rgba(71,85,105,0.78)'],
+      headerGradient: 'linear-gradient(120deg, #9a3412 0%, #c2410c 45%, #1e293b 100%)',
+      pageBg: 'linear-gradient(180deg, #fff7ed 0%, #f1f5f9 65%, #fef3c7 100%)',
+      avatarGradient: 'linear-gradient(135deg, #ea580c 0%, #334155 100%)',
+      cardTint: 'linear-gradient(135deg, #ffffff 0%, #fff7ed 100%)',
+      accentBorder: 'rgba(253, 186, 116, 0.9)'
     },
     LOY_KRATHONG: {
       label: 'Loy Krathong',
@@ -67,7 +92,12 @@
       type: 'RISE',
       particleCount: 20,
       symbols: ['🏮', '✦', '•'],
-      colors: ['rgba(253,224,71,0.88)', 'rgba(251,191,36,0.82)', 'rgba(254,243,199,0.8)']
+      colors: ['rgba(245,158,11,0.9)', 'rgba(251,191,36,0.88)', 'rgba(217,119,6,0.82)'],
+      headerGradient: 'linear-gradient(120deg, #1e1b4b 0%, #312e81 50%, #b45309 100%)',
+      pageBg: 'linear-gradient(180deg, #eef2ff 0%, #fffbeb 65%, #fef3c7 100%)',
+      avatarGradient: 'linear-gradient(135deg, #3730a3 0%, #d97706 100%)',
+      cardTint: 'linear-gradient(135deg, #ffffff 0%, #fffbeb 100%)',
+      accentBorder: 'rgba(253, 230, 138, 0.9)'
     }
   };
 
@@ -134,6 +164,26 @@
     _activeThemeKey = null;
     const banner = document.getElementById('ptnFestivalBanner');
     if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+    const themeStyle = document.getElementById('ptnFestivalThemeStyle');
+    if (themeStyle && themeStyle.parentNode) themeStyle.parentNode.removeChild(themeStyle);
+    if (document.body) document.body.removeAttribute('data-festival');
+  }
+
+  function applyFestivalColorTheme(themeKey, cfg) {
+    if (!document.body || !document.head) return;
+    document.body.setAttribute('data-festival', themeKey);
+    let styleEl = document.getElementById('ptnFestivalThemeStyle');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'ptnFestivalThemeStyle';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = [
+      'body[data-festival="' + themeKey + '"] { background: ' + cfg.pageBg + ' !important; background-attachment: fixed !important; }',
+      'body[data-festival="' + themeKey + '"] > div > header { background: ' + cfg.headerGradient + ' !important; transition: background 0.4s ease; }',
+      'body[data-festival="' + themeKey + '"] #headerEmpAvatar { background: ' + cfg.avatarGradient + ' !important; }',
+      'body[data-festival="' + themeKey + '"] > div > header > div:last-child { background: ' + cfg.cardTint + ' !important; border-color: ' + cfg.accentBorder + ' !important; }'
+    ].join('\n');
   }
 
   function renderFestivalBanner(themeKey, cfg) {
@@ -202,6 +252,7 @@
     destroyFestivalEffect();
     _activeThemeKey = nextKey;
     const cfg = FESTIVAL_CONFIGS[nextKey];
+    applyFestivalColorTheme(nextKey, cfg);
 
     if (prefersReduced) return;
 
