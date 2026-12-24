@@ -168,18 +168,18 @@
     const isRise = (cfg.type === 'RISE');
     const symbol = cfg.symbols[Math.floor(Math.random() * cfg.symbols.length)];
     const color = cfg.colors[Math.floor(Math.random() * cfg.colors.length)];
-    const size = symbol === '•' ? (2.2 + Math.random() * 2.8) : (10 + Math.random() * 9);
+    const size = symbol === '•' ? (4 + Math.random() * 4.5) : (18 + Math.random() * 16);
     return {
       x: Math.random() * w,
-      y: randomY ? Math.random() * h : (isRise ? h + 20 : -20),
-      vy: isRise ? -(0.35 + Math.random() * 0.55) : (0.55 + Math.random() * 0.95),
-      vx: (Math.random() - 0.5) * 0.45,
-      swayAmp: 0.2 + Math.random() * 0.65,
+      y: randomY ? Math.random() * h : (isRise ? h + 28 : -28),
+      vy: isRise ? -(0.4 + Math.random() * 0.6) : (0.6 + Math.random() * 1.05),
+      vx: (Math.random() - 0.5) * 0.5,
+      swayAmp: 0.25 + Math.random() * 0.75,
       swayPhase: Math.random() * Math.PI * 2,
       size,
       symbol,
       color,
-      alpha: 0.45 + Math.random() * 0.48,
+      alpha: 0.6 + Math.random() * 0.35,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.015
     };
@@ -202,9 +202,6 @@
     destroyFestivalEffect();
     _activeThemeKey = nextKey;
     const cfg = FESTIVAL_CONFIGS[nextKey];
-
-    // Show subtle seasonal pill banner (even when reduced motion is enabled)
-    renderFestivalBanner(nextKey, cfg);
 
     if (prefersReduced) return;
 
