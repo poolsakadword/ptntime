@@ -1468,6 +1468,26 @@
             </div>
           </div>
 
+          <!-- Festival Atmosphere Toggle Card -->
+          <div class="bg-gradient-to-r from-rose-50 via-amber-50 to-emerald-50 border border-rose-200 rounded-2xl p-4 space-y-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <span>🎄</span> บรรยากาศเทศกาล (หิมะ / ดาว / ลอยกระทง / สงกรานต์)
+              </h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">เอฟเฟกต์พื้นหลังน้ำหนักเบา ไม่บังปุ่มสแกนเวลา</p>
+            </div>
+            <select id="selectFestivalThemeMode" onchange="saveFestivalThemeSetting(this.value)" class="w-full text-xs p-2.5 border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="AUTO">✨ อัตโนมัติตามช่วงเทศกาล (แนะนำ)</option>
+              <option value="CHRISTMAS">❄️ คริสต์มาส (หิมะตก)</option>
+              <option value="NEW_YEAR">🎆 ปีใหม่ (ดาว/คอนเฟ็ตติสีทอง)</option>
+              <option value="VALENTINE">💖 วาเลนไทน์ (หัวใจลอย)</option>
+              <option value="SONGKRAN">💦 สงกรานต์ (หยดน้ำ/ดอกไม้)</option>
+              <option value="HALLOWEEN">🎃 ฮาโลวีน (ใบไม้/ดาว)</option>
+              <option value="LOY_KRATHONG">🌕 ลอยกระทง (โคมลอย)</option>
+              <option value="OFF">🚫 ปิดเอฟเฟกต์</option>
+            </select>
+          </div>
+
           <!-- Broadcast Notification Section -->
           <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
             <div>
@@ -1962,14 +1982,15 @@
   </div>
 
   <!-- Main JavaScript Modules (PTN Time v12.20) -->
-  <script src="js/modules/core.js?v=12.21"></script>
+  <script src="js/modules/core.js?v=12.22"></script>
   <script src="js/modules/auth-employee.js?v=12.14"></script>
   <script src="js/modules/geo-camera.js?v=12.14"></script>
   <script src="js/modules/attendance.js?v=12.17"></script>
   <script src="js/modules/requests.js?v=12.05"></script>
   <script src="js/modules/device-lock.js?v=12.14"></script>
   <script src="js/modules/payslips-timecard.js?v=12.05"></script>
-  <script src="js/modules/supervisor.js?v=12.20"></script>
+  <script src="js/modules/supervisor.js?v=12.21"></script>
+  <script src="js/modules/festival.js?v=1.0"></script>
   <script src="js/app.js?v=12.15"></script>
 </body>
 </html>

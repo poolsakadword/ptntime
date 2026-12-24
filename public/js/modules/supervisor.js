@@ -1212,12 +1212,48 @@ function populateSupervisorPayslipForm() {
   const fortuneToggle = document.getElementById('toggleDailyFortune');
   if (fortuneToggle) fortuneToggle.checked = (appSettings.enable_daily_fortune !== 'false');
 
+  const festivalSel = document.getElementById('selectFestivalThemeMode');
+  if (festivalSel) festivalSel.value = appSettings.festival_theme_mode || 'AUTO';
+
   const modeSel = document.getElementById('selectPayslipReleaseMode');
   if (modeSel) modeSel.value = appSettings.payslip_release_mode || 'CLOSED_PERIODS_ONLY';
 
   const periodInput = document.getElementById('broadcastPeriodInput');
   if (periodInput && !periodInput.value) {
     periodInput.value = new Date().toISOString().substring(0, 7);
+  }
+}
+
+async function saveFestivalThemeSetting(mode) {
+  const val = String(mode || 'AUTO').trim().toUpperCase();
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: getSupervisorAuthHeaders(true),
+      body: JSON.stringify({
+        action: 'saveSettings',
+        settings: { festival_theme_mode: val }
+      })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      appSettings.festival_theme_mode = val;
+      try { localStorage.setItem('ptn_app_settings', JSON.stringify(appSettings)); } catch (e) {}
+      if (typeof applyFestivalTheme === 'function') applyFestivalTheme();
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: val === 'OFF' ? 'ปิดเอฟเฟกต์เทศกาลแล้ว' : 'อัปเดตบรรยากาศเทศกาลเรียบร้อยแล้ว ✨',
+        timer: 1800,
+        showConfirmButton: false
+      });
+    } else if (data && data.authRequired) {
+      logoutSupervisor();
+      Swal.fire('กรุณาเข้าสู่ระบบใหม่', data.message || 'เซสชันหมดอายุ', 'warning');
+    }
+  } catch (e) {
+    Swal.fire('บันทึกไม่สำเร็จ', e.message || 'เกิดข้อผิดพลาด', 'error');
   }
 }
 

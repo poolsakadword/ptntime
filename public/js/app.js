@@ -100,6 +100,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   applyFeatureToggles();
   renderLeaveTypeOptions();
   checkMaintenanceMode();
+  if (typeof applyFestivalTheme === 'function') applyFestivalTheme();
   if (appSettings.break_tracking_mode === 'BREAK_PUNCH') {
     document.getElementById('containerStandardPunch')?.classList.add('hidden');
     document.getElementById('containerBreakPunch')?.classList.remove('hidden');
@@ -108,6 +109,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   initLiveClock();
   await loadInitialData();
+  if (typeof applyFestivalTheme === 'function') applyFestivalTheme();
   restoreSavedEmployee();
   getCurrentLocation();
   

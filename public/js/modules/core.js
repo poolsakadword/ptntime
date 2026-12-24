@@ -251,6 +251,7 @@ var appSettings = {
   enable_selfie_break_greetings: 'true',
   enable_selfie_clockout_greetings: 'true',
   enable_daily_fortune: 'true',
+  festival_theme_mode: 'AUTO',
   enable_birthday_greeting: 'true',
   enable_saturday_greeting: 'true',
   selfie_custom_messages: 'สวัสดีตอนเช้าค่ะ วันนี้ยิ้มสดใสมาก ขอให้เป็นวันที่ราบรื่นและมีความสุขนะคะ 🌸\nพร้อมลุยงานวันนี้! ยิ้มรับลูกค้าด้วยหัวใจบริการค่ะ ✨\nเริ่มต้นวันใหม่ด้วยพลังบวก ขอให้การทำงานวันนี้ราบรื่นสำเร็จทุกสิ่งนะคะ 💖',
