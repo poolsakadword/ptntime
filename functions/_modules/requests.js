@@ -86,6 +86,17 @@ async function evaluateAdvancePolicyAndState(db, empId, context) {
     isAllowedDay = isSaturday;
   }
 
+  // Optional one-off special open dates (comma/space-separated YYYY-MM-DD)
+  const specialDatesList = String(settings.advance_special_dates || '')
+    .split(/[\s,;]+/)
+    .map(s => s.trim())
+    .filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
+  const isSpecialOpenDate = specialDatesList.includes(today);
+  if (isSpecialOpenDate) {
+    isAllowedDay = true;
+    dayLabel = `วันเปิดเบิกพิเศษ (${today})`;
+  }
+
   const startTime = settings.advance_start_time || '09:00';
   const endTime = settings.advance_end_time || '18:00';
   const curTime = curTimeStr.substring(0, 5);

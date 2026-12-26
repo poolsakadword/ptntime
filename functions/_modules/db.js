@@ -329,6 +329,7 @@ export async function getSettings(db) {
     ot_rounding_mode: 'HALF_HOUR',
     late_clockout_threshold_minutes: '30',
     advance_day_of_week: 'SATURDAY',
+    advance_special_dates: '',
     advance_start_time: '09:00',
     advance_end_time: '18:00',
     advance_daily_rate: 250,

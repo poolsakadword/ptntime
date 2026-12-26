@@ -222,6 +222,7 @@ var appSettings = {
   sunday_ot_rate: 1.0,
   ot_rounding_mode: 'HALF_HOUR',
   advance_day_of_week: 'SATURDAY',
+  advance_special_dates: '',
   advance_start_time: '09:00',
   advance_end_time: '18:00',
   advance_daily_rate: 250,
