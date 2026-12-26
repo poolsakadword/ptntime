@@ -28,12 +28,23 @@ async function loadAdvanceEligibility() {
       const endTime = data.advanceEndTime || '18:00';
 
       let dayText = 'ทุกวันเสาร์';
-      if (data.advanceDayOfWeek === 'ANY') dayText = 'ทุกวัน';
-      else if (data.advanceDayOfWeek === 'FRIDAY') dayText = 'ทุกวันศุกร์';
-      else if (data.advanceDayOfWeek === 'FRIDAY_SATURDAY') dayText = 'ทุกวันศุกร์และเสาร์';
+      let headerDayText = dayText;
+      if (data.isSpecialOpenDate && data.dayLabel) {
+        dayText = data.dayLabel;
+        headerDayText = 'วันเปิดเบิกพิเศษ';
+      } else if (data.advanceDayOfWeek === 'ANY') {
+        dayText = 'ทุกวัน';
+        headerDayText = dayText;
+      } else if (data.advanceDayOfWeek === 'FRIDAY') {
+        dayText = 'ทุกวันศุกร์';
+        headerDayText = dayText;
+      } else if (data.advanceDayOfWeek === 'FRIDAY_SATURDAY') {
+        dayText = 'ทุกวันศุกร์และเสาร์';
+        headerDayText = dayText;
+      }
 
       if (headerTitle) {
-        headerTitle.textContent = `💵 ขอเบิกเงินล่วงหน้า (${dayText})`;
+        headerTitle.textContent = `💵 ขอเบิกเงินล่วงหน้า (${headerDayText})`;
       }
 
       if (windowInfo) {
