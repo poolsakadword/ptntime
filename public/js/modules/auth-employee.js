@@ -251,6 +251,9 @@ function updateHeaderEmployeeView() {
       if (btnTagText) btnTagText.textContent = 'เลือก';
       if (btnTagIcon) btnTagIcon.innerHTML = '<span class="text-xs">👉</span>';
     }
+    if (typeof window.autoFitHeaderEmpName === 'function') {
+      requestAnimationFrame(window.autoFitHeaderEmpName);
+    }
   }
 
   // Update Step 1 Employee Card

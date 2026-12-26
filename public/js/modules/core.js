@@ -918,8 +918,36 @@ function changeAppFontSize(size) {
   applyAppFontSize(size);
 }
 
+function autoFitHeaderEmpName() {
+  const el = document.getElementById('headerEmpName');
+  if (!el) return;
+  el.style.removeProperty('font-size');
+  el.style.whiteSpace = 'nowrap';
+  el.style.overflow = 'hidden';
+  const basePx = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+  const minPx = Math.max(13.5, basePx - 5);
+  let curPx = basePx;
+  const fitWidth = el.clientWidth;
+  if (fitWidth > 0 && el.scrollWidth > fitWidth) {
+    while (curPx > minPx && el.scrollWidth > fitWidth) {
+      curPx -= 0.5;
+      el.style.setProperty('font-size', curPx + 'px', 'important');
+    }
+  }
+  if (fitWidth > 0 && el.scrollWidth > fitWidth) {
+    // Still slightly wider at readable floor -> wrap cleanly instead of truncating!
+    el.style.whiteSpace = 'normal';
+    el.style.overflow = 'visible';
+  }
+}
+window.autoFitHeaderEmpName = autoFitHeaderEmpName;
+window.addEventListener('resize', () => {
+  requestAnimationFrame(autoFitHeaderEmpName);
+}, { passive: true });
+
 function applyAppFontSize(size) {
   document.documentElement.setAttribute('data-font-size', size);
+  requestAnimationFrame(autoFitHeaderEmpName);
   const btnMd = document.getElementById('btnFontMd');
   const btnLg = document.getElementById('btnFontLg');
   const btnXl = document.getElementById('btnFontXl');

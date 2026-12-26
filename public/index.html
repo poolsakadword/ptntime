@@ -60,7 +60,7 @@
   </script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/style.css?v=12.20">
+  <link rel="stylesheet" href="css/style.css?v=12.21">
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 antialiased flex flex-col items-center">
 
@@ -78,6 +78,12 @@
           </span>
         </div>
         <div class="flex items-center gap-2">
+          <button type="button" onclick="handleHeaderEmployeeCardClick()" id="headerEmpBtnTag" class="p-1.5 px-2.5 rounded-xl bg-white/95 hover:bg-white text-sky-800 shadow-xs transition active:scale-95 flex items-center gap-1 text-xs font-extrabold border border-white cursor-pointer" title="แตะเพื่อเปลี่ยนรหัสพนักงาน">
+            <span id="headerEmpBtnIcon">
+              <i class="fa-solid fa-id-card text-xs"></i>
+            </span>
+            <span id="headerEmpBtnText">เปลี่ยน</span>
+          </button>
           <a href="/guide.html" class="p-1.5 px-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white backdrop-blur border border-white/25 shadow-xs transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold" title="คู่มือการติดตั้งแอป">
             <span>📖</span>
             <span class="hidden sm:inline">คู่มือติดตั้ง</span>
@@ -92,30 +98,23 @@
       <!-- Employee Switcher / Profile Card (Style 3: Digital VIP ID Badge) -->
       <div class="bg-gradient-to-br from-white via-sky-50/70 to-white rounded-2xl p-3 md:p-3.5 border border-sky-200/90 shadow-md text-slate-800 flex items-center justify-between transition group hover:border-sky-300 hover:shadow-lg">
         <!-- Tap Profile/Name to open Profile Popup (or Picker if unselected) -->
-        <div onclick="handleHeaderProfileClick()" class="flex items-center space-x-3 min-w-0 cursor-pointer flex-1 group/item active:scale-[0.99] transition pr-1" title="แตะเพื่อดูโปรไฟล์และเพิ่มรูปส่วนตัว">
+        <div onclick="handleHeaderProfileClick()" class="flex items-center space-x-3 min-w-0 cursor-pointer flex-1 group/item active:scale-[0.99] transition" title="แตะเพื่อดูโปรไฟล์และเพิ่มรูปส่วนตัว">
           <div id="headerEmpAvatar" class="w-11 h-11 md:w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-blue-700 text-white font-extrabold text-base flex-shrink-0 flex items-center justify-center shadow-md border-2 border-white overflow-hidden">
             ⏱️
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span id="headerLockBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs items-center gap-1">🔒 ล็อกเครื่อง</span>
               <span class="text-[10px] text-sky-800 font-semibold bg-sky-100/90 px-2 py-0.5 rounded-full border border-sky-200">บัตรพนักงาน</span>
             </div>
-            <div id="headerEmpName" class="text-sm md:text-base font-extrabold text-slate-900 truncate mt-0.5 group-hover/item:text-sky-600 transition flex items-center gap-1">
+            <div id="headerEmpName" class="text-sm md:text-base font-extrabold text-slate-900 leading-snug break-words mt-0.5 group-hover/item:text-sky-600 transition">
               <span>กรุณาแตะเพื่อเลือกรหัสพนักงาน</span>
             </div>
-            <div id="headerEmpSub" class="text-[11px] text-slate-500 font-medium truncate">
+            <div id="headerEmpSub" class="text-[11px] text-slate-500 font-medium leading-snug break-words">
               แตะเพื่อระบุตัวตนเข้าใช้งาน
             </div>
           </div>
         </div>
-        <!-- Button: Switch/Unlock Employee -->
-        <button type="button" onclick="handleHeaderEmployeeCardClick()" id="headerEmpBtnTag" class="flex flex-col items-center justify-center p-2 px-2.5 rounded-xl bg-slate-100 hover:bg-sky-100 text-sky-700 transition flex-shrink-0 ml-1.5 shadow-2xs border border-slate-200/60 active:scale-95 cursor-pointer" title="แตะเพื่อเปลี่ยนรหัสพนักงาน">
-          <span id="headerEmpBtnIcon">
-            <i class="fa-solid fa-id-card text-xs"></i>
-          </span>
-          <span id="headerEmpBtnText" class="text-[10px] font-bold mt-0.5 text-sky-800">เปลี่ยน</span>
-        </button>
       </div>
     </header>
 
@@ -1982,8 +1981,8 @@
   </div>
 
   <!-- Main JavaScript Modules (PTN Time v12.20) -->
-  <script src="js/modules/core.js?v=12.22"></script>
-  <script src="js/modules/auth-employee.js?v=12.14"></script>
+  <script src="js/modules/core.js?v=12.23"></script>
+  <script src="js/modules/auth-employee.js?v=12.15"></script>
   <script src="js/modules/geo-camera.js?v=12.14"></script>
   <script src="js/modules/attendance.js?v=12.17"></script>
   <script src="js/modules/requests.js?v=12.06"></script>

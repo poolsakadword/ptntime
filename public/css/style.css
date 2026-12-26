@@ -34,6 +34,12 @@ html[data-font-size="lg"] h2 { font-size: 1.20rem !important; }
 html[data-font-size="lg"] h3 { font-size: 1.12rem !important; }
 html[data-font-size="lg"] #headerEmpName { font-size: 1.25rem !important; }
 html[data-font-size="lg"] #headerEmpSub { font-size: 0.95rem !important; }
+#headerEmpName, #headerEmpSub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+}
 html[data-font-size="lg"] #shiftTickerText { font-size: 1.05rem !important; }
 html[data-font-size="lg"] #liveClock { font-size: 2.85rem !important; }
 html[data-font-size="lg"] #heroActionTitle { font-size: 0.95rem !important; }
