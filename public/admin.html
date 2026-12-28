@@ -250,7 +250,34 @@
           <div class="text-xs font-bold text-slate-600">
             ประวัติการลงเวลาวันนี้ (Realtime Attendance Feed)
           </div>
-          <span class="text-[11px] text-slate-400">แตะรูปเพื่อขยายดูภาพถ่ายเซลฟี่</span>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400 hidden sm:inline">แตะรูปเพื่อขยายดูภาพถ่ายเซลฟี่</span>
+            <button type="button" onclick="loadSupervisorDashboard()" class="text-[11px] text-indigo-600 hover:underline font-bold">
+              <i class="fa-solid fa-rotate-right mr-0.5"></i> รีเฟรช
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Branch Filter -->
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="sm:col-span-2 relative">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="supTodaySearch" oninput="applySupervisorTodayFilters()" placeholder="ค้นหาชื่อ, ชื่อเล่น, หรือรหัสพนักงาน..." class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <select id="supTodayBranchFilter" onchange="applySupervisorTodayFilters()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">🏢 ทุกสาขา</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold" id="supTodayFilterPills">
+            <button type="button" data-filter="ALL" onclick="setSupervisorTodayFilter('ALL')" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white shadow-xs transition">ทั้งหมด (<span id="cntTodayAll">0</span>)</button>
+            <button type="button" data-filter="LATE" onclick="setSupervisorTodayFilter('LATE')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition">สาย (<span id="cntTodayLate">0</span>)</button>
+            <button type="button" data-filter="OVERBREAK" onclick="setSupervisorTodayFilter('OVERBREAK')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 transition">พักเกิน (<span id="cntTodayOverbreak">0</span>)</button>
+            <button type="button" data-filter="NO_OUT" onclick="setSupervisorTodayFilter('NO_OUT')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-sky-50 hover:text-sky-700 transition">ยังไม่สแกนออก (<span id="cntTodayNoOut">0</span>)</button>
+            <button type="button" data-filter="ABSENT" onclick="setSupervisorTodayFilter('ABSENT')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition">ยังไม่เข้างาน (<span id="cntTodayAbsent">0</span>)</button>
+            <button type="button" data-filter="LEAVE" onclick="setSupervisorTodayFilter('LEAVE')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700 transition">ลางานวันนี้ (<span id="cntTodayLeave">0</span>)</button>
+          </div>
         </div>
 
         <div id="supTodayLogsList" class="space-y-2.5">
@@ -395,7 +422,7 @@
   <!-- Main JavaScript Modules -->
   <script src="js/modules/core.js?v=12.22"></script>
   <script src="js/modules/device-lock.js?v=12.07"></script>
-  <script src="js/modules/supervisor.js?v=12.22"></script>
+  <script src="js/modules/supervisor.js?v=12.23"></script>
   <script>
     // Tab Switcher for Admin Portal
     function switchAdminTab(tabName) {

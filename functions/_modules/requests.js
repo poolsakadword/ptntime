@@ -483,8 +483,25 @@ export const requestHandlers = {
         WHERE (is_confidential IS NULL OR is_confidential = 0)
           AND (status IS NULL OR (UPPER(status) != 'RESIGNED'))
       `).first();
+      const branchesRes = await db.prepare(`
+        SELECT branch_id, branch_name FROM branches ORDER BY branch_id ASC
+      `).all().catch(() => ({ results: [] }));
+      const branchNameMap = {};
+      for (const b of (branchesRes.results || [])) {
+        branchNameMap[b.branch_id] = b.branch_name || b.branch_id;
+      }
+
+      const activeEmpsRes = await db.prepare(`
+        SELECT emp_id, full_name, nickname, department, position, branch_id
+        FROM employees
+        WHERE (is_confidential IS NULL OR is_confidential = 0)
+          AND (status IS NULL OR (UPPER(status) != 'RESIGNED'))
+        ORDER BY emp_id ASC
+      `).all().catch(() => ({ results: [] }));
+      const activeEmps = activeEmpsRes.results || [];
+
       const logsToday = await db.prepare(`
-        SELECT t.*, e.full_name, e.department, e.position 
+        SELECT t.*, e.full_name, e.nickname, e.department, e.position, e.branch_id as emp_branch_id
         FROM time_logs t
         LEFT JOIN employees e ON t.emp_id = e.emp_id
         WHERE t.date = ? 
@@ -492,6 +509,49 @@ export const requestHandlers = {
           AND (e.status IS NULL OR (UPPER(e.status) != 'RESIGNED'))
         ORDER BY t.clock_in ASC
       `).bind(date).all().catch(() => ({ results: [] }));
+
+      const logsTodayList = (logsToday.results || []).map(l => {
+        const bid = l.branch_id || l.emp_branch_id || 'B01';
+        return {
+          ...l,
+          branch_id: bid,
+          branch_name: branchNameMap[bid] || bid
+        };
+      });
+
+      const approvedLeavesTodayRes = await db.prepare(`
+        SELECT l.emp_id, l.leave_type, l.days_count, l.time_slot, l.reason
+        FROM leave_requests l
+        WHERE UPPER(TRIM(l.status)) = 'APPROVED'
+          AND l.start_date <= ?
+          AND l.end_date >= ?
+      `).bind(date, date).all().catch(() => ({ results: [] }));
+      const leaveTodayMap = {};
+      for (const lv of (approvedLeavesTodayRes.results || [])) {
+        if (lv.emp_id) leaveTodayMap[String(lv.emp_id).trim()] = lv;
+      }
+
+      const clockedEmpSet = new Set(logsTodayList.filter(l => l.clock_in).map(l => String(l.emp_id).trim()));
+      const notClockedInToday = [];
+      for (const emp of activeEmps) {
+        const eid = String(emp.emp_id || '').trim();
+        if (clockedEmpSet.has(eid)) continue;
+        const bid = emp.branch_id || 'B01';
+        const lv = leaveTodayMap[eid] || null;
+        notClockedInToday.push({
+          emp_id: eid,
+          full_name: emp.full_name || eid,
+          nickname: emp.nickname || '',
+          department: emp.department || '',
+          position: emp.position || '',
+          branch_id: bid,
+          branch_name: branchNameMap[bid] || bid,
+          is_on_leave: !!lv,
+          leave_type: lv ? (lv.leave_type || '') : '',
+          leave_time_slot: lv ? (lv.time_slot || '') : '',
+          leave_reason: lv ? (lv.reason || '') : ''
+        });
+      }
 
       const pendingLeavesRes = await db.prepare(`
         SELECT l.*, e.full_name, e.nickname, e.department 
@@ -575,8 +635,8 @@ export const requestHandlers = {
       const overbreakSettingDash = await db.prepare('SELECT value FROM settings WHERE key = "CountOverbreakAsLate"').first().catch(() => null);
       const countOverbreakDash = overbreakSettingDash ? (overbreakSettingDash.value !== 'false' && overbreakSettingDash.value !== '0') : true;
 
-      const clockedInCount = (logsToday.results || []).filter(l => l.clock_in).length;
-      const lateCount = (logsToday.results || []).filter(l => (Number(l.late_minutes || 0) > 0 || (countOverbreakDash && Number(l.overbreak_minutes || 0) > 0))).length;
+      const clockedInCount = logsTodayList.filter(l => l.clock_in).length;
+      const lateCount = logsTodayList.filter(l => (Number(l.late_minutes || 0) > 0 || (countOverbreakDash && Number(l.overbreak_minutes || 0) > 0))).length;
 
       let currentPermissions = [];
       try {
@@ -600,7 +660,9 @@ export const requestHandlers = {
           late: lateCount,
           pendingApprovals: (pendingLeaves.results || []).length + (pendingOts.results || []).length + (pendingAdvances.results || []).length
         },
-        logsToday: logsToday.results || [],
+        branches: branchesRes.results || [],
+        logsToday: logsTodayList,
+        notClockedInToday,
         pendingLeaves: pendingLeaves.results || [],
         pendingOts: pendingOts.results || [],
         pendingAdvances: pendingAdvances.results || [],

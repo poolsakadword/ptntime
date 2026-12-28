@@ -45,17 +45,32 @@ export const settingsBranchesHandlers = {
       if (!allowed) {
         return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ปรับปรุงเวลาเข้างาน' };
       }
-      const { empId, date, clockIn, lateMinutes, status, remark } = params;
+      const { empId, date, clockIn, breakOut, breakIn, clockOut, lateMinutes, overbreakMinutes, status, remark } = params;
       const targetDate = date || today;
       await db.prepare(`
         UPDATE time_logs 
         SET clock_in = COALESCE(?, clock_in),
+            break_out = COALESCE(?, break_out),
+            break_in = COALESCE(?, break_in),
+            clock_out = COALESCE(?, clock_out),
             late_minutes = COALESCE(?, late_minutes),
+            overbreak_minutes = COALESCE(?, overbreak_minutes),
             status = COALESCE(?, status),
             remark = COALESCE(?, remark)
         WHERE emp_id = ? AND date = ?
-      `).bind(clockIn !== undefined ? clockIn : null, lateMinutes !== undefined ? lateMinutes : null, status || null, remark || null, empId, targetDate).run();
-      return { success: true, message: `ปรับปรุงเวลาเข้างานของ [${empId}] วันที่ ${targetDate} สำเร็จ` };
+      `).bind(
+        clockIn !== undefined ? (clockIn === '' ? null : clockIn) : null,
+        breakOut !== undefined ? (breakOut === '' ? null : breakOut) : null,
+        breakIn !== undefined ? (breakIn === '' ? null : breakIn) : null,
+        clockOut !== undefined ? (clockOut === '' ? null : clockOut) : null,
+        lateMinutes !== undefined && lateMinutes !== '' ? Number(lateMinutes) : null,
+        overbreakMinutes !== undefined && overbreakMinutes !== '' ? Number(overbreakMinutes) : null,
+        status || null,
+        remark !== undefined ? remark : null,
+        empId,
+        targetDate
+      ).run();
+      return { success: true, message: `ปรับปรุงเวลาของ [${empId}] วันที่ ${targetDate} สำเร็จ` };
   },
 
   toggleBranchEarlyDismissal: async (db, params, context) => {

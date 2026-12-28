@@ -153,7 +153,12 @@ async function loadSupervisorDashboard() {
       document.getElementById('supKpiPending').textContent = data.kpi.pendingApprovals;
 
       renderSupervisorPendingApprovals(data.pendingLeaves, data.pendingOts, data.pendingAdvances);
-      renderSupervisorTodayLogs(data.logsToday);
+      supervisorDashboardDate = data.date || '';
+      supervisorBranchesCache = data.branches || [];
+      supervisorTodayLogsCache = data.logsToday || [];
+      supervisorNotClockedInCache = data.notClockedInToday || [];
+      populateSupervisorTodayBranchFilter(supervisorBranchesCache);
+      renderSupervisorTodayLogs(supervisorTodayLogsCache, supervisorNotClockedInCache);
       if (supervisorHasPermission('unlock_device')) {
         loadDeviceLocksList();
       }
@@ -377,49 +382,346 @@ function previewCertPhoto(url, title = 'เอกสาร / ภาพถ่า�
   });
 }
 
-function renderSupervisorTodayLogs(logs) {
+let supervisorDashboardDate = '';
+let supervisorBranchesCache = [];
+let supervisorTodayLogsCache = [];
+let supervisorNotClockedInCache = [];
+let supervisorTodayActiveFilter = 'ALL';
+
+function formatLeaveTypeThai(rawType) {
+  const t = String(rawType || '').toUpperCase();
+  if (t.includes('SICK_NO_CERT')) return 'ลาป่วย (ไม่มีใบฯ)';
+  if (t.includes('SICK')) return 'ลาป่วย';
+  if (t.includes('PERSONAL')) return 'ลากิจ';
+  if (t.includes('ANNUAL') || t.includes('VACATION')) return 'ลาพักร้อน';
+  if (t.includes('MATERNITY')) return 'ลาคลอด';
+  if (t.includes('ORDINATION')) return 'ลาบวช';
+  return rawType || 'ลางาน';
+}
+
+function populateSupervisorTodayBranchFilter(branches) {
+  const sel = document.getElementById('supTodayBranchFilter');
+  if (!sel) return;
+  const currentVal = sel.value || 'ALL';
+  let opts = '<option value="ALL">🏢 ทุกสาขา</option>';
+  (branches || []).forEach(b => {
+    const bid = b.branch_id || '';
+    const bname = b.branch_name || bid;
+    opts += `<option value="${bid}">${bname}</option>`;
+  });
+  sel.innerHTML = opts;
+  if ([...sel.options].some(o => o.value === currentVal)) {
+    sel.value = currentVal;
+  }
+}
+
+function setSupervisorTodayFilter(filterKey) {
+  supervisorTodayActiveFilter = filterKey || 'ALL';
+  const pills = document.querySelectorAll('#supTodayFilterPills button[data-filter]');
+  pills.forEach(btn => {
+    const isActive = btn.getAttribute('data-filter') === supervisorTodayActiveFilter;
+    btn.classList.toggle('bg-indigo-600', isActive);
+    btn.classList.toggle('text-white', isActive);
+    btn.classList.toggle('shadow-xs', isActive);
+    btn.classList.toggle('bg-slate-100', !isActive);
+    btn.classList.toggle('text-slate-600', !isActive);
+  });
+  applySupervisorTodayFilters();
+}
+window.setSupervisorTodayFilter = setSupervisorTodayFilter;
+
+function applySupervisorTodayFilters() {
+  renderSupervisorTodayLogs(supervisorTodayLogsCache, supervisorNotClockedInCache);
+}
+window.applySupervisorTodayFilters = applySupervisorTodayFilters;
+
+function renderSupervisorTodayLogs(logs, notClockedIn = []) {
   const container = document.getElementById('supTodayLogsList');
   if (!container) return;
 
-  if (!logs || logs.length === 0) {
-    container.innerHTML = '<div class="text-center py-6 text-slate-400 font-medium text-sm">ยังไม่มีพนักงานลงเวลาในวันนี้</div>';
+  const searchQ = (document.getElementById('supTodaySearch')?.value || '').trim().toLowerCase();
+  const branchFilter = document.getElementById('supTodayBranchFilter')?.value || 'ALL';
+  const canManageLogs = (typeof supervisorHasPermission === 'function') && (supervisorHasPermission('manage_time_logs') || supervisorHasPermission('approve_attendance'));
+
+  const allLogs = Array.isArray(logs) ? logs : [];
+  const allMissing = Array.isArray(notClockedIn) ? notClockedIn : [];
+
+  const matchSearchAndBranch = (item) => {
+    if (branchFilter !== 'ALL' && String(item.branch_id || '') !== branchFilter) return false;
+    if (!searchQ) return true;
+    const hay = `${item.emp_id || ''} ${item.full_name || ''} ${item.nickname || ''} ${item.branch_name || ''}`.toLowerCase();
+    return hay.includes(searchQ);
+  };
+
+  const baseLogs = allLogs.filter(matchSearchAndBranch);
+  const baseMissing = allMissing.filter(matchSearchAndBranch);
+  const baseLeave = baseMissing.filter(m => m.is_on_leave);
+  const baseAbsent = baseMissing.filter(m => !m.is_on_leave);
+
+  const lateLogs = baseLogs.filter(l => Number(l.late_minutes || 0) > 0);
+  const overbreakLogs = baseLogs.filter(l => Number(l.overbreak_minutes || 0) > 0);
+  const noOutLogs = baseLogs.filter(l => l.clock_in && !l.clock_out);
+
+  const setCnt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setCnt('cntTodayAll', baseLogs.length + baseMissing.length);
+  setCnt('cntTodayLate', lateLogs.length);
+  setCnt('cntTodayOverbreak', overbreakLogs.length);
+  setCnt('cntTodayNoOut', noOutLogs.length);
+  setCnt('cntTodayAbsent', baseAbsent.length);
+  setCnt('cntTodayLeave', baseLeave.length);
+
+  let displayLogs = [];
+  let displayMissing = [];
+  switch (supervisorTodayActiveFilter) {
+    case 'LATE': displayLogs = lateLogs; break;
+    case 'OVERBREAK': displayLogs = overbreakLogs; break;
+    case 'NO_OUT': displayLogs = noOutLogs; break;
+    case 'ABSENT': displayMissing = baseAbsent; break;
+    case 'LEAVE': displayMissing = baseLeave; break;
+    default:
+      displayLogs = baseLogs;
+      displayMissing = baseMissing;
+      break;
+  }
+
+  if (displayLogs.length === 0 && displayMissing.length === 0) {
+    container.innerHTML = '<div class="text-center py-8 text-slate-400 font-medium text-xs bg-white rounded-2xl border border-slate-200">ไม่พบรายการที่ตรงกับเงื่อนไขในวันนี้</div>';
     return;
   }
 
+  const escAttr = (s) => String(s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
   let html = '';
-  logs.forEach(l => {
-    const isLate = l.late_minutes > 0;
+
+  displayLogs.forEach(l => {
+    const lateMin = Number(l.late_minutes || 0);
+    const obMin = Number(l.overbreak_minutes || 0);
+    const otHrs = Number(l.ot_hours || 0);
+    const isMissingOut = !!(l.clock_in && !l.clock_out);
+    const branchLabel = l.branch_name || l.branch_id || '-';
+
     html += `
-      <div class="p-3 rounded-2xl border border-slate-200 bg-white flex items-center justify-between text-xs shadow-sm">
-        <div class="flex items-center space-x-3">
-          <div class="flex items-center -space-x-2 flex-shrink-0">
-            ${l.in_photo_url ? `
-              <img src="${l.in_photo_url}" title="ภาพเซลฟี่เข้างาน (${l.clock_in})" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-500 shadow-md cursor-pointer hover:scale-110 hover:z-10 transition" onclick="previewCertPhoto('${l.in_photo_url}', 'รูปถ่ายเซลฟี่ตอนเข้างาน [${l.emp_id}] เวลา ${l.clock_in}')" />
-            ` : ''}
-            ${l.out_photo_url ? `
-              <img src="${l.out_photo_url}" title="ภาพเซลฟี่ออกงาน (${l.clock_out})" class="w-10 h-10 rounded-full object-cover border-2 border-rose-500 shadow-md cursor-pointer hover:scale-110 hover:z-10 transition" onclick="previewCertPhoto('${l.out_photo_url}', 'รูปถ่ายเซลฟี่ตอนออกงาน [${l.emp_id}] เวลา ${l.clock_out}')" />
-            ` : ''}
-            ${!l.in_photo_url && !l.out_photo_url ? `
-              <div class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-sm">👤</div>
-            ` : ''}
+      <div class="p-3 rounded-2xl border border-slate-200 bg-white text-xs shadow-sm space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="flex items-center -space-x-2 flex-shrink-0">
+              ${l.in_photo_url ? `
+                <img src="${l.in_photo_url}" title="ภาพเซลฟี่เข้างาน (${l.clock_in})" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-500 shadow-md cursor-pointer hover:scale-110 hover:z-10 transition" onclick="previewCertPhoto('${l.in_photo_url}', 'รูปถ่ายเซลฟี่ตอนเข้างาน [${l.emp_id}] เวลา ${l.clock_in}')" />
+              ` : ''}
+              ${l.out_photo_url ? `
+                <img src="${l.out_photo_url}" title="ภาพเซลฟี่ออกงาน (${l.clock_out})" class="w-10 h-10 rounded-full object-cover border-2 border-rose-500 shadow-md cursor-pointer hover:scale-110 hover:z-10 transition" onclick="previewCertPhoto('${l.out_photo_url}', 'รูปถ่ายเซลฟี่ตอนออกงาน [${l.emp_id}] เวลา ${l.clock_out}')" />
+              ` : ''}
+              ${!l.in_photo_url && !l.out_photo_url ? `
+                <div class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-sm">👤</div>
+              ` : ''}
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 text-sm truncate">${l.full_name || l.emp_id} ${l.nickname ? `<span class="text-slate-400 font-medium text-xs">(${l.nickname})</span>` : ''}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                <span class="font-mono font-bold text-slate-600">${l.emp_id}</span>
+                <span>•</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">🏢 ${branchLabel}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-1 flex-shrink-0">
+            ${lateMin > 0 ? `<span class="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">สาย ${lateMin} น.</span>` : `<span class="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">ปกติ</span>`}
+            ${obMin > 0 ? `<span class="px-2 py-0.5 rounded-xl text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">พักเกิน ${obMin} น.</span>` : ''}
+            ${isMissingOut ? `<span class="px-2 py-0.5 rounded-xl text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">ยังไม่สแกนออก</span>` : ''}
+            ${otHrs > 0 ? `<span class="text-[11px] text-indigo-700 font-bold">+OT ${otHrs} ชม.</span>` : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-50 border border-slate-100 rounded-xl p-2 text-center text-[11px]">
+          <div>
+            <div class="text-slate-400 text-[10px]">เข้างาน</div>
+            <div class="font-bold text-emerald-700">${l.clock_in || '-'}</div>
           </div>
           <div>
-            <div class="font-bold text-slate-900 text-sm">${l.full_name || l.emp_id}</div>
-            <div class="text-xs text-slate-500 mt-0.5">
-              เข้า: <b class="text-emerald-700">${l.clock_in || '-'}</b> | ออก: <b class="text-rose-700">${l.clock_out || '-'}</b>
+            <div class="text-slate-400 text-[10px]">พักออก</div>
+            <div class="font-bold text-amber-700">${l.break_out || '-'}</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[10px]">พักเข้า</div>
+            <div class="font-bold text-sky-700">${l.break_in || '-'}</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[10px]">ออกงาน</div>
+            <div class="font-bold text-rose-700">${l.clock_out || '-'}</div>
+          </div>
+        </div>
+
+        ${l.remark ? `<div class="text-[11px] text-slate-500 bg-slate-50/60 px-2.5 py-1 rounded-lg border border-slate-100">📝 ${l.remark}</div>` : ''}
+
+        ${canManageLogs ? `
+          <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
+            <button type="button" onclick="openAdjustTodayLogModal('${escAttr(l.emp_id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px] transition active:scale-95">
+              <i class="fa-solid fa-pen-to-square mr-1"></i>ปรับเวลา
+            </button>
+            <button type="button" onclick="resetTodayLog('${escAttr(l.emp_id)}', '${escAttr(l.full_name || l.emp_id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] transition active:scale-95">
+              <i class="fa-solid fa-trash-can mr-1"></i>ล้างเวลา
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  });
+
+  if (displayMissing.length > 0 && supervisorTodayActiveFilter === 'ALL') {
+    html += `
+      <div class="pt-2 px-1 text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+        <span>⏳ ยังไม่ลงเวลาเข้างาน / ลางานวันนี้ (${displayMissing.length} คน)</span>
+      </div>
+    `;
+  }
+
+  displayMissing.forEach(m => {
+    const isLeave = !!m.is_on_leave;
+    const leaveLabel = isLeave ? formatLeaveTypeThai(m.leave_type) : '';
+    html += `
+      <div class="p-3 rounded-2xl border ${isLeave ? 'border-violet-200 bg-violet-50/50' : 'border-rose-200 bg-rose-50/40'} flex items-center justify-between gap-2 text-xs shadow-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full ${isLeave ? 'bg-violet-100 text-violet-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center text-sm flex-shrink-0">
+            ${isLeave ? '📝' : '⏳'}
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${m.full_name || m.emp_id} ${m.nickname ? `<span class="text-slate-400 font-medium">(${m.nickname})</span>` : ''}</div>
+            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+              <span class="font-mono font-bold">${m.emp_id}</span>
+              <span>•</span>
+              <span>🏢 ${m.branch_name || m.branch_id || '-'}</span>
+              ${isLeave && m.leave_reason ? `<span>• <i>${m.leave_reason}</i></span>` : ''}
             </div>
           </div>
         </div>
-        <div class="text-right">
-          ${isLate ? `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">สาย ${l.late_minutes} น.</span>` : `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">ปกติ</span>`}
-          ${l.ot_hours > 0 ? `<div class="text-xs text-indigo-700 font-bold mt-1">+OT ${l.ot_hours} ชม.</div>` : ''}
-        </div>
+        <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold flex-shrink-0 ${isLeave ? 'bg-violet-100 text-violet-800 border border-violet-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}">
+          ${isLeave ? leaveLabel : 'ยังไม่เข้างาน'}
+        </span>
       </div>
     `;
   });
 
   container.innerHTML = html;
 }
+
+async function openAdjustTodayLogModal(empId) {
+  const log = supervisorTodayLogsCache.find(x => String(x.emp_id) === String(empId));
+  if (!log) return;
+
+  const { value: formValues } = await Swal.fire({
+    title: `ปรับเวลา: ${log.full_name || empId}`,
+    html: `
+      <div class="text-left space-y-2.5 text-xs pt-1">
+        <div class="text-slate-500 font-medium">วันที่: <b>${log.date || supervisorDashboardDate}</b> (${empId})</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เข้างาน</label>
+            <input id="adjClockIn" type="text" value="${log.clock_in || ''}" placeholder="เช่น 09:30:00" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ออกงาน</label>
+            <input id="adjClockOut" type="text" value="${log.clock_out || ''}" placeholder="เช่น 19:00:00" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">พักออก</label>
+            <input id="adjBreakOut" type="text" value="${log.break_out || ''}" placeholder="เช่น 13:00:00" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">พักเข้า</label>
+            <input id="adjBreakIn" type="text" value="${log.break_in || ''}" placeholder="เช่น 14:00:00" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">สาย (นาที)</label>
+            <input id="adjLateMin" type="number" min="0" value="${Number(log.late_minutes || 0)}" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">พักเกิน (นาที)</label>
+            <input id="adjObMin" type="number" min="0" value="${Number(log.overbreak_minutes || 0)}" class="w-full p-2 border border-slate-300 rounded-lg">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">หมายเหตุ</label>
+          <input id="adjRemark" type="text" value="${(log.remark || '').replace(/"/g, '&quot;')}" placeholder="ระบุเหตุผลที่แก้ไข" class="w-full p-2 border border-slate-300 rounded-lg">
+        </div>
+      </div>
+    `,
+    focusConfirm: false,
+    showCancelButton: true,
+    confirmButtonText: 'บันทึกการแก้ไข',
+    cancelButtonText: 'ยกเลิก',
+    confirmButtonColor: '#4f46e5',
+    preConfirm: () => ({
+      clockIn: document.getElementById('adjClockIn').value.trim(),
+      clockOut: document.getElementById('adjClockOut').value.trim(),
+      breakOut: document.getElementById('adjBreakOut').value.trim(),
+      breakIn: document.getElementById('adjBreakIn').value.trim(),
+      lateMinutes: document.getElementById('adjLateMin').value.trim(),
+      overbreakMinutes: document.getElementById('adjObMin').value.trim(),
+      remark: document.getElementById('adjRemark').value.trim()
+    })
+  });
+
+  if (!formValues) return;
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: getSupervisorAuthHeaders(true),
+      body: JSON.stringify({
+        action: 'adminAdjustEmployeeTodayLog',
+        empId: log.emp_id,
+        date: log.date || supervisorDashboardDate,
+        ...formValues
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      Swal.fire({ icon: 'success', title: data.message, timer: 1400, showConfirmButton: false });
+      loadSupervisorDashboard();
+    } else {
+      Swal.fire('ไม่สามารถแก้ไขได้', data.message || 'เกิดข้อผิดพลาด', 'error');
+    }
+  } catch (e) {
+    Swal.fire('เกิดข้อผิดพลาด', e.message, 'error');
+  }
+}
+window.openAdjustTodayLogModal = openAdjustTodayLogModal;
+
+async function resetTodayLog(empId, empName) {
+  const targetDate = supervisorDashboardDate || '';
+  const confirmRes = await Swal.fire({
+    title: 'ล้างเวลาวันนี้?',
+    text: `ต้องการล้างประวัติการลงเวลาของ [${empId}] ${empName} วันที่ ${targetDate} ใช่หรือไม่? (ไม่สามารถกู้คืนได้)`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ใช่, ล้างเวลา',
+    cancelButtonText: 'ยกเลิก'
+  });
+  if (!confirmRes.isConfirmed) return;
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: getSupervisorAuthHeaders(true),
+      body: JSON.stringify({
+        action: 'adminResetEmployeeTodayLog',
+        empId,
+        date: targetDate
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      Swal.fire({ icon: 'success', title: data.message, timer: 1400, showConfirmButton: false });
+      loadSupervisorDashboard();
+    } else {
+      Swal.fire('ไม่สามารถล้างได้', data.message || 'เกิดข้อผิดพลาด', 'error');
+    }
+  } catch (e) {
+    Swal.fire('เกิดข้อผิดพลาด', e.message, 'error');
+  }
+}
+window.resetTodayLog = resetTodayLog;
 
 async function approveReject(type, id, decision) {
   const actionText = decision === 'APPROVE' ? 'อนุมัติ' : (decision === 'DELETE' ? 'ลบคำขอ' : 'ไม่อนุมัติ');
