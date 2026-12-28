@@ -95,6 +95,9 @@ export async function onRequest(context) {
       'saveSettings',
       'resetEmployeeDevice',
       'getMasterUnlockQr',
+      'getDeviceLockList',
+      'adminResetEmployeeTodayLog',
+      'adminAdjustEmployeeTodayLog',
       'broadcastPayslipNotification',
       'toggleBranchEarlyDismissal',
       'checkAndSendMissingClockOutAlerts'
@@ -129,6 +132,7 @@ export async function onRequest(context) {
         }
         params.verifiedUser = activeUser.username;
         params.verifiedRole = activeUser.role;
+        params.verifiedPermissions = activeUser.permissions || '[]';
         params.username = activeUser.username;
         if (!params.approverId) params.approverId = activeUser.username;
       }

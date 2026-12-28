@@ -7,6 +7,13 @@ import { isUserSuperAdmin, userHasPermission } from './security.js';
 export const settingsBranchesHandlers = {
   saveSettings: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) ||
+                      (await userHasPermission(db, callerUser, 'manage_attendance_settings')) ||
+                      (await userHasPermission(db, callerUser, 'manage_company'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์แก้ไขการตั้งค่าระบบลงเวลา (manage_attendance_settings หรือ manage_company)' };
+      }
       const newSettings = params.settings || {};
       for (const [k, v] of Object.entries(newSettings)) {
         await db.prepare('INSERT OR REPLACE INTO attendance_settings (key, value) VALUES (?, ?)').bind(k, String(v)).run();
@@ -16,6 +23,13 @@ export const settingsBranchesHandlers = {
 
   adminResetEmployeeTodayLog: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) ||
+                      (await userHasPermission(db, callerUser, 'manage_time_logs')) ||
+                      (await userHasPermission(db, callerUser, 'approve_attendance'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ล้างประวัติการลงเวลา' };
+      }
       const { empId, date } = params;
       const targetDate = date || today;
       await db.prepare('DELETE FROM time_logs WHERE emp_id = ? AND date = ?').bind(empId, targetDate).run();
@@ -24,6 +38,13 @@ export const settingsBranchesHandlers = {
 
   adminAdjustEmployeeTodayLog: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) ||
+                      (await userHasPermission(db, callerUser, 'manage_time_logs')) ||
+                      (await userHasPermission(db, callerUser, 'approve_attendance'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ปรับปรุงเวลาเข้างาน' };
+      }
       const { empId, date, clockIn, lateMinutes, status, remark } = params;
       const targetDate = date || today;
       await db.prepare(`

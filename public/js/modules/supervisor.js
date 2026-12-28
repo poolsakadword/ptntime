@@ -25,6 +25,47 @@ function getSupervisorAuthHeaders(includeJson = false) {
 window.getSupervisorToken = getSupervisorToken;
 window.getSupervisorAuthHeaders = getSupervisorAuthHeaders;
 
+function isSupervisorSuperAdmin() {
+  if (!supervisorSession) return false;
+  const u = String(supervisorSession.username || '').trim().toLowerCase();
+  const r = String(supervisorSession.role || '').trim().toLowerCase();
+  if (u === 'admin') return true;
+  if (r.includes('super') || r === 'admin / hr' || r === 'admin') return true;
+  const perms = Array.isArray(supervisorSession.permissions) ? supervisorSession.permissions : [];
+  if (perms.includes('all') && r.includes('admin')) return true;
+  return false;
+}
+
+function supervisorHasPermission(perm) {
+  if (!supervisorSession) return false;
+  if (isSupervisorSuperAdmin()) return true;
+  const perms = Array.isArray(supervisorSession.permissions) ? supervisorSession.permissions : [];
+  return perms.includes('all') || perms.includes(perm);
+}
+
+function applySupervisorTabPermissions() {
+  const canDevices = supervisorHasPermission('unlock_device');
+  const canSettings = supervisorHasPermission('manage_attendance_settings') || supervisorHasPermission('manage_company');
+
+  const btnDevices = document.getElementById('adminTabBtn-devices');
+  const btnSettings = document.getElementById('adminTabBtn-settings');
+  if (btnDevices) btnDevices.classList.toggle('hidden', !canDevices);
+  if (btnSettings) btnSettings.classList.toggle('hidden', !canSettings);
+
+  const secDevices = document.getElementById('adminSec-devices');
+  const secSettings = document.getElementById('adminSec-settings');
+  if (!canDevices && secDevices && !secDevices.classList.contains('hidden')) {
+    if (typeof switchAdminTab === 'function') switchAdminTab('approvals');
+  }
+  if (!canSettings && secSettings && !secSettings.classList.contains('hidden')) {
+    if (typeof switchAdminTab === 'function') switchAdminTab('approvals');
+  }
+}
+
+window.isSupervisorSuperAdmin = isSupervisorSuperAdmin;
+window.supervisorHasPermission = supervisorHasPermission;
+window.applySupervisorTabPermissions = applySupervisorTabPermissions;
+
 async function handleSupervisorLogin() {
   const u = document.getElementById('supUsername')?.value.trim();
   const p = document.getElementById('supPassword')?.value.trim();
@@ -55,6 +96,7 @@ async function handleSupervisorLogin() {
       if (badge && supervisorSession) badge.textContent = `${supervisorSession.username} (${supervisorSession.role || 'Admin'})`;
       document.getElementById('supervisorGate')?.classList.add('hidden');
       document.getElementById('supervisorPanel')?.classList.remove('hidden');
+      applySupervisorTabPermissions();
       loadSupervisorDashboard();
       if (typeof populateSettingsForm === 'function' && document.getElementById('setWorkStart')) populateSettingsForm();
     } else {
@@ -90,6 +132,21 @@ async function loadSupervisorDashboard() {
       return;
     }
     if (data.success) {
+      if (data.currentUser) {
+        supervisorSession = {
+          ...(supervisorSession || {}),
+          username: data.currentUser.username,
+          role: data.currentUser.role,
+          permissions: Array.isArray(data.currentUser.permissions) ? data.currentUser.permissions : []
+        };
+        try {
+          localStorage.setItem('ptn_supervisor_session', JSON.stringify(supervisorSession));
+        } catch (e) {}
+        const badge = document.getElementById('supRoleBadge');
+        if (badge) badge.textContent = `${supervisorSession.username} (${supervisorSession.role || 'Admin'})`;
+      }
+      applySupervisorTabPermissions();
+
       document.getElementById('supKpiTotal').textContent = data.kpi.totalEmployees;
       document.getElementById('supKpiIn').textContent = data.kpi.clockedIn;
       document.getElementById('supKpiLate').textContent = data.kpi.late;
@@ -97,7 +154,9 @@ async function loadSupervisorDashboard() {
 
       renderSupervisorPendingApprovals(data.pendingLeaves, data.pendingOts, data.pendingAdvances);
       renderSupervisorTodayLogs(data.logsToday);
-      loadDeviceLocksList();
+      if (supervisorHasPermission('unlock_device')) {
+        loadDeviceLocksList();
+      }
     }
   } catch(e) {
     console.warn('Dashboard note:', e);

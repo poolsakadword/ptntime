@@ -578,9 +578,22 @@ export const requestHandlers = {
       const clockedInCount = (logsToday.results || []).filter(l => l.clock_in).length;
       const lateCount = (logsToday.results || []).filter(l => (Number(l.late_minutes || 0) > 0 || (countOverbreakDash && Number(l.overbreak_minutes || 0) > 0))).length;
 
+      let currentPermissions = [];
+      try {
+        currentPermissions = params.verifiedPermissions ? JSON.parse(params.verifiedPermissions) : [];
+        if (!Array.isArray(currentPermissions)) currentPermissions = [];
+      } catch (e) {
+        currentPermissions = [];
+      }
+
       return {
         success: true,
         date,
+        currentUser: params.verifiedUser ? {
+          username: params.verifiedUser,
+          role: params.verifiedRole || 'User',
+          permissions: currentPermissions
+        } : null,
         kpi: {
           totalEmployees: empTotal ? empTotal.count : 0,
           clockedIn: clockedInCount,

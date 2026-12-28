@@ -394,11 +394,19 @@
 
   <!-- Main JavaScript Modules -->
   <script src="js/modules/core.js?v=12.22"></script>
-  <script src="js/modules/device-lock.js?v=12.06"></script>
-  <script src="js/modules/supervisor.js?v=12.21"></script>
+  <script src="js/modules/device-lock.js?v=12.07"></script>
+  <script src="js/modules/supervisor.js?v=12.22"></script>
   <script>
     // Tab Switcher for Admin Portal
     function switchAdminTab(tabName) {
+      if (tabName === 'devices' && typeof supervisorHasPermission === 'function' && !supervisorHasPermission('unlock_device')) {
+        Swal.fire('สิทธิ์ไม่เพียงพอ', 'บัญชีของคุณไม่ได้รับสิทธิ์เข้าถึงเมนูปลดล็อกเครื่อง (unlock_device)', 'warning');
+        return;
+      }
+      if (tabName === 'settings' && typeof supervisorHasPermission === 'function' && !(supervisorHasPermission('manage_attendance_settings') || supervisorHasPermission('manage_company'))) {
+        Swal.fire('สิทธิ์ไม่เพียงพอ', 'บัญชีของคุณไม่ได้รับสิทธิ์เข้าถึงเมนูการตั้งค่า (manage_attendance_settings / manage_company)', 'warning');
+        return;
+      }
       const tabs = ['approvals', 'today', 'devices', 'settings'];
       tabs.forEach(t => {
         const sec = document.getElementById('adminSec-' + t);
@@ -482,6 +490,7 @@
             document.getElementById('supervisorPanel')?.classList.remove('hidden');
             const badge = document.getElementById('supRoleBadge');
             if (badge) badge.textContent = `${supervisorSession.username} (${supervisorSession.role || 'Admin'})`;
+            if (typeof applySupervisorTabPermissions === 'function') applySupervisorTabPermissions();
             loadSupervisorDashboard();
           }
         } catch(e) {

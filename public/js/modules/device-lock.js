@@ -163,9 +163,19 @@ async function loadDeviceLocksList() {
   const container = document.getElementById('supervisorDeviceLocksList');
   if (!container) return;
   try {
-    const res = await fetch(API_URL + '?action=getDeviceLockList');
+    const res = await fetch(API_URL + '?action=getDeviceLockList', {
+      headers: (typeof getSupervisorAuthHeaders === 'function') ? getSupervisorAuthHeaders(false) : {}
+    });
     const data = await res.json();
-    if (data.success && data.devices && data.devices.length > 0) {
+    if (data && data.authRequired) {
+      if (typeof logoutSupervisor === 'function') logoutSupervisor();
+      return;
+    }
+    if (!data.success) {
+      container.innerHTML = `<div class="text-center py-4 text-amber-600 text-xs font-bold">${data.message || 'สิทธิ์ไม่เพียงพอสำหรับดูรายการปลดล็อกเครื่อง'}</div>`;
+      return;
+    }
+    if (data.devices && data.devices.length > 0) {
       container.innerHTML = data.devices.map(d => `
         <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-2">
           <div class="min-w-0">

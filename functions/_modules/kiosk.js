@@ -227,12 +227,20 @@ export const kioskHandlers = {
             `เข้าสู่ระบบ Supervisor / Admin บน PTN Time (${userRow.role || 'Admin'})`
           );
           const token = await generateSessionToken(userRow.username, userRow.role || 'Admin', userRow.password || '', context.env);
+          let parsedPermissions = [];
+          try {
+            parsedPermissions = userRow.permissions ? JSON.parse(userRow.permissions) : [];
+            if (!Array.isArray(parsedPermissions)) parsedPermissions = [];
+          } catch (e) {
+            parsedPermissions = [];
+          }
           return {
             success: true,
             token,
             user: {
               username: userRow.username,
-              role: userRow.role || 'Admin'
+              role: userRow.role || 'Admin',
+              permissions: parsedPermissions
             }
           };
         }
@@ -352,6 +360,11 @@ export const kioskHandlers = {
         return { success: false, message: 'รหัสผ่านหัวหน้างาน/แอดมินไม่ถูกต้อง' };
       }
 
+      const canUnlock = (await isUserSuperAdmin(db, userRow.username)) || (await userHasPermission(db, userRow.username, 'unlock_device'));
+      if (!canUnlock) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ปลดล็อกเครื่อง (unlock_device)' };
+      }
+
       if (empId) {
         await db.prepare('DELETE FROM employee_devices WHERE emp_id = ?').bind(empId).run();
       }
@@ -371,6 +384,11 @@ export const kioskHandlers = {
 
   getMasterUnlockQr: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) || (await userHasPermission(db, callerUser, 'unlock_device'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์สร้าง Master QR ปลดล็อกเครื่อง (unlock_device)' };
+      }
       const token = await getMasterUnlockToken(0);
       const secondsLeft = 60 - (Math.floor(Date.now() / 1000) % 60);
       return {
@@ -411,6 +429,11 @@ export const kioskHandlers = {
 
   resetEmployeeDevice: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) || (await userHasPermission(db, callerUser, 'unlock_device'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ปลดล็อกเครื่องพนักงาน (unlock_device)' };
+      }
       const { empId, deviceId } = params;
       if (!empId && !deviceId) return { success: false, message: 'ระบุ empId หรือ deviceId' };
 
@@ -422,7 +445,7 @@ export const kioskHandlers = {
 
       await logSystemActivity(
         db,
-        params.username || 'Supervisor',
+        callerUser || 'Supervisor',
         'PTN_TIME_DEVICE_RESET',
         `รีเซ็ตการผูกอุปกรณ์ (${empId ? 'พนักงาน ' + empId : 'Device ID ' + deviceId})`
       );
@@ -432,6 +455,11 @@ export const kioskHandlers = {
 
   getDeviceLockList: async (db, params, context) => {
     const { settings, today, curTimeStr, dayOfWeekNumber, bangkokTime, nowUtc } = context;
+      const callerUser = params.verifiedUser || params.username || '';
+      const allowed = (await isUserSuperAdmin(db, callerUser)) || (await userHasPermission(db, callerUser, 'unlock_device'));
+      if (!allowed) {
+        return { success: false, message: 'สิทธิ์ไม่เพียงพอ: บัญชีของคุณไม่ได้รับสิทธิ์ดูรายการปลดล็อกเครื่อง (unlock_device)' };
+      }
       const rows = await db.prepare(`
         SELECT d.emp_id, d.device_id, d.device_name, d.bound_at, d.updated_at,
                e.full_name, e.nickname, e.department
